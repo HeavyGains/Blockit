@@ -6,19 +6,20 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=66';
+} from './logic.js?v=67';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=66';
+} from './hex.js?v=67';
 import {
   LEVELS, CHAPTERS, levelById, levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
-  goalLabel, allGoalsDone, starsFor, questStatus, betterPiece, tierFor, buildTower, TOWER_WIDTH,
-} from './quest.js?v=66';
-import { online, queueScore, fetchBoard } from './online.js?v=66';
-import { sfx, unlock, setSoundOn } from './sound.js?v=66';
-import { haptic, setHapticsOn } from './haptics.js?v=66';
+  goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
+} from './quest.js?v=67';
+import { MACHINES } from './machines.js?v=67';
+import { online, queueScore, fetchBoard } from './online.js?v=67';
+import { sfx, unlock, setSoundOn } from './sound.js?v=67';
+import { haptic, setHapticsOn } from './haptics.js?v=67';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -625,7 +626,7 @@ trayEl.addEventListener('pointercancel', e => endDrag(e, false));
 // ---------- Turn ----------
 
 function placePiece(index, piece, row, col) {
-  if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board), piece: { id: piece.id, color: piece.color } };
+  if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board) };
   board = G.place(board, piece, row, col, piece.color);
   tray[index] = null;
   const lines = G.fullLines(board);
@@ -1317,40 +1318,37 @@ const questTowerEl = document.getElementById('qtower');
 const mapEl = document.getElementById('qmap');
 const chapterOf = id => CHAPTERS.find(ch => ch.levels.some(l => l.id === id)) || CHAPTERS[0];
 
-// A chapter's tower: the best piece of each won level, stacked in level order.
-// fresh: a level id whose piece drops in with an animation.
-function towerEl(ch, fresh = null) {
-  const p = questProgress();
-  const won = ch.levels.filter(l => p.pieces[l.id]);
-  const { cells: blocks, height } = buildTower(won.map(l => p.pieces[l.id]));
-  const rows = Math.max(height, 4);
-  const el = document.createElement('div');
-  el.className = 'tower';
-  el.style.setProperty('--tw', TOWER_WIDTH);
-  el.style.setProperty('--th', rows);
-  if (won.length === ch.levels.length) el.classList.add('topped');
-  for (const { r, c, i } of blocks) {
-    const level = won[i];
-    const b = document.createElement('i');
-    b.className = tierFor(p.stars[level.id] || 1);
-    b.dataset.c = p.pieces[level.id].color;
-    b.style.gridRow = String(rows - r);
-    b.style.gridColumn = String(c + 1);
-    if (level.id === fresh) b.classList.add('fresh');
-    el.append(b);
-  }
+// A chapter's machine: one part per won level, trimmed by its stars. When
+// every level is won, it runs. fresh: a level id whose part installs with
+// an animation.
+let machineNo = 0;
+function machineEl(ch, fresh = null) {
+  const m = MACHINES[ch.machine];
+  const stars = questProgress().stars;
   const wrap = document.createElement('div');
-  wrap.className = 'tower-wrap';
+  wrap.className = 'machine-wrap';
+  wrap.innerHTML = `<svg class="machine" viewBox="${m.viewBox}" role="img">${m.svg.replaceAll('ID', `m${++machineNo}`)}</svg>`;
+  const svg = wrap.firstChild;
+  let built = 0;
+  ch.levels.forEach((l, i) => {
+    const part = svg.querySelector(`.part[data-p="${i + 1}"]`);
+    if (!part || !stars[l.id]) return;
+    built++;
+    part.classList.add('built', tierFor(stars[l.id]));
+    if (l.id === fresh) part.classList.add('fresh');
+  });
+  const done = built === ch.levels.length;
+  svg.classList.toggle('on', done);
+  svg.setAttribute('aria-label', `${m.name}: ${built} of ${ch.levels.length} parts`);
   const label = document.createElement('p');
-  label.className = 'tower-label';
-  label.textContent = won.length === ch.levels.length
-    ? `${ch.name} tower topped!`
-    : `${ch.name} tower: ${won.length} of ${ch.levels.length} pieces`;
-  wrap.append(el, label);
+  label.className = 'machine-label';
+  label.classList.toggle('live', done);
+  label.textContent = done ? `${m.name} is running! ${m.running}` : `${m.name}: ${built} of ${ch.levels.length} parts`;
+  wrap.append(label);
   return wrap;
 }
 
-// The Quest map: the tower, then every level with its goals and stars.
+// The Quest map: the machine, then every level with its goals and stars.
 // Tap an open level to play it.
 function openMap() {
   const ch = CHAPTERS[0];
@@ -1372,7 +1370,7 @@ function openMap() {
     list.append(b);
   }
   document.getElementById('qmap-head').textContent = `${ch.name} · ★ ${totalStars()} of ${ch.levels.length * 3}`;
-  document.getElementById('qmap-tower').replaceChildren(towerEl(ch));
+  document.getElementById('qmap-tower').replaceChildren(machineEl(ch));
   document.getElementById('qmap-list').replaceChildren(list);
   mapEl.hidden = false;
 }
@@ -1400,7 +1398,6 @@ function questProgress() {
   const p = store.get(questKey(), null);
   return {
     stars: p && typeof p.stars === 'object' && p.stars ? p.stars : {},
-    pieces: p && typeof p.pieces === 'object' && p.pieces ? p.pieces : {},
     at: p && levelById(p.at) ? p.at : LEVELS[0].id,
   };
 }
@@ -1458,9 +1455,6 @@ function afterQuestTurn() {
     wiped,
   });
   qs = { ...qs, progress: { ...progress, score: score.score } };
-  // The best piece so far: the one behind the biggest clear. It goes on the tower.
-  const turn = { lines: score.lines || 0, gained: score.gained || 0 };
-  if (turnStart && betterPiece(qs.best, turn)) qs = { ...qs, best: { ...turnStart.piece, ...turn } };
   turnStart = null;
   if (trayEmpty(tray) && !allGoalsDone(level, qs.progress) && qs.setsLeft > 0) {
     qs = { ...qs, setsLeft: qs.setsLeft - 1 };
@@ -1477,10 +1471,6 @@ function finishLevel(level, won) {
   const p = questProgress();
   const stars = won ? starsFor(level, qs.setsLeft) : 0;
   if (won) {
-    // The tower keeps the piece from your best win of each level.
-    if (qs.best && (stars >= (p.stars[level.id] || 0) || !p.pieces[level.id])) {
-      p.pieces[level.id] = { id: qs.best.id, color: qs.best.color };
-    }
     p.stars[level.id] = Math.max(p.stars[level.id] || 0, stars);
     const next = LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1];
     if (next) p.at = next.id;
@@ -1503,7 +1493,7 @@ function showQuestOver() {
   questStarsEl.hidden = !questEnd.won;
   questStarsEl.textContent = starText(questEnd.stars);
   questTowerEl.hidden = !questEnd.won;
-  if (questEnd.won) questTowerEl.replaceChildren(towerEl(chapterOf(level.id), level.id));
+  if (questEnd.won) questTowerEl.replaceChildren(machineEl(chapterOf(level.id), level.id));
   if (questEnd.won) {
     title.textContent = `Level ${level.id} clear!`;
     const left = qs.setsLeft;
