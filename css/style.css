@@ -1023,7 +1023,7 @@ body.questing main { gap: 12px; }
 
 .levels[hidden] { display: none; }
 .levels-head { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
-.levelgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.levelgrid { display: grid; grid-template-columns: repeat(var(--n, 5), 1fr); gap: 6px; }
 .lvl {
   display: grid;
   gap: 1px;
@@ -1142,3 +1142,29 @@ body.questing main { gap: 12px; }
 @keyframes m-blink { 50% { opacity: .25; } }
 @keyframes m-drip { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(18px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .machine.on * { animation: none !important; } }
+
+/* Santa's Sleigh */
+.machine .runner { fill: none !important; stroke: var(--steel-l); }
+.machine .part.gold .runner { stroke: var(--gold); }
+.machine .part.silver .runner { stroke: var(--silver); }
+.machine .part.plain .runner { stroke: var(--c3); }
+.machine .twinkle { animation: m-twinkle 2.6s ease-in-out infinite; }
+.machine .twinkle.t1 { animation-delay: -0.9s; } .machine .twinkle.t2 { animation-delay: -1.7s; }
+.machine .fly, .machine .leg, .machine .snow, .machine .nose, .machine .sparkle { transform-box: fill-box; }
+.machine.on .fly { animation: m-fly 2.6s ease-in-out infinite; transform-origin: center; }
+.machine.on .leg { transform-origin: top center; animation: m-gallop 0.45s ease-in-out infinite alternate; }
+.machine.on .leg.b { animation-delay: -0.22s; }
+.machine.on .nose { animation: m-glow 0.9s ease-in-out infinite alternate; filter: drop-shadow(0 0 5px #ef4444); transform-origin: center; }
+.machine.on .snow { animation: m-snow 3s linear infinite; }
+.machine.on .snow.s1 { animation-delay: -0.8s; } .machine.on .snow.s2 { animation-delay: -1.6s; } .machine.on .snow.s3 { animation-delay: -2.3s; }
+.machine.on .sparkle { animation: m-blink 0.6s steps(2) infinite; }
+@keyframes m-twinkle { 50% { opacity: 0.35; } }
+@keyframes m-fly { 0%, 100% { transform: translate(-6px, 4px) rotate(-2deg); } 50% { transform: translate(6px, -16px) rotate(-6deg); } }
+@keyframes m-gallop { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
+@keyframes m-glow { to { transform: scale(1.35); } }
+@keyframes m-snow { from { transform: translateY(0); opacity: 1; } to { transform: translateY(200px); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .machine .twinkle { animation: none; } }
+
+.chapterchips { margin: 0 0 8px; }
+.chapterchips .chip:disabled { opacity: 0.45; }
+#qmap-head { display: grid; gap: 4px; }
