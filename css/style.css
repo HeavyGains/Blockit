@@ -965,3 +965,85 @@ html .board .cell.shattered::before { visibility: hidden; animation: none; }
   .board.jolt { animation: none; }
   .cheer { animation-duration: 1200ms; }
 }
+
+/* ---------- Quest ---------- */
+
+/* Leave room for the goal bar above the board. */
+body.questing { --cell: min(11.7vw, 58px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 340px) / 8)); }
+body.questing main { gap: 12px; }
+
+.goals {
+  display: flex;
+  gap: 6px;
+  width: calc(var(--cell) * 8 + 8px);
+}
+.goals[hidden] { display: none; }
+.goal {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  background: var(--board);
+  border-radius: 10px;
+  padding: 6px 8px 7px;
+}
+.goal .gname { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.goal .gnum { display: flex; align-items: center; gap: 5px; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.goal .gnum small { font-size: 12px; color: var(--muted); font-weight: 800; }
+.goal .gbar { height: 5px; border-radius: 3px; background: var(--empty); overflow: hidden; }
+.goal .gbar i { display: block; height: 100%; border-radius: 3px; background: var(--c2); transition: width 300ms; }
+.goal.done .gnum { color: var(--c2); }
+.goal.sets { flex: 0.8; }
+.goal .gstars { font-size: 12px; color: #f5c542; letter-spacing: 1px; }
+.gi { font-style: normal; font-size: 14px; color: var(--muted); }
+.gi.gems, .gi.stones { width: 13px; height: 13px; flex: none; }
+.gi.gems { background: linear-gradient(135deg, #cffafe, #22d3ee 45%, #0e7490); transform: rotate(45deg) scale(0.8); border-radius: 2px; }
+.gi.stones { background: #8b919b; border-radius: 3px; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.3), inset 2px 2px 0 rgba(255, 255, 255, 0.3); }
+
+/* Gem block: a cut gem on a dark-blue block in every style. Clear its line to collect it. */
+.cell[data-c][data-s="gem"] { --k: #164e63; }
+.cell[data-s="gem"]::before {
+  content: '';
+  inset: 24%;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0 18%, transparent 19%),
+    linear-gradient(135deg, #cffafe, #22d3ee 45%, #0e7490);
+  box-shadow: 0 0 8px rgba(34, 211, 238, 0.7);
+  animation: gemglint 2.4s ease-in-out infinite;
+}
+@keyframes gemglint { 50% { filter: brightness(1.35); } }
+@media (prefers-reduced-motion: reduce) { .cell[data-s="gem"]::before { animation: none; } }
+
+/* Game sheet: Quest is a wide card under the four modes. */
+#modelist .mode-btn.wide { grid-column: 1 / -1; }
+.mode-pic i.gem { background: linear-gradient(135deg, #cffafe, #22d3ee 45%, #0e7490); transform: rotate(45deg) scale(0.75); }
+.mode-pic i.stone { background: #8b919b; }
+
+.levels[hidden] { display: none; }
+.levels-head { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.levelgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.lvl {
+  display: grid;
+  gap: 1px;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 2px solid rgba(128, 128, 128, 0.35);
+  border-radius: 10px;
+  padding: 5px 0 4px;
+}
+.lvl b { font-size: 16px; font-weight: 900; }
+.lvl span { font-size: 10px; color: #f5c542; letter-spacing: 0.5px; }
+.lvl[aria-pressed="true"] { border-color: var(--accent); background: rgba(128, 128, 128, 0.12); }
+.lvl.boss b { color: var(--c0); }
+.lvl:disabled { opacity: 0.4; }
+.levels-about { margin: 6px 0 8px; font-size: 13px; color: var(--muted); min-height: 1.3em; }
+
+.qstars { margin: 0 0 4px; font-size: 40px; line-height: 1; color: #f5c542; letter-spacing: 4px; text-shadow: 0 0 14px rgba(245, 197, 66, 0.5); }
+.qstars[hidden] { display: none; }
+.toggle-btn[hidden] { display: none; }
+/* The Game sheet can be taller than a small phone: let it scroll. */
+#modes .sheet { max-height: calc(100dvh - 24px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+#modes .hint[hidden] { display: none; }

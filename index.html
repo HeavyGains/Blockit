@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=64">
-  <link rel="stylesheet" href="css/styles.css?v=64">
+  <link rel="stylesheet" href="css/style.css?v=65">
+  <link rel="stylesheet" href="css/styles.css?v=65">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -41,6 +41,7 @@
   </header>
 
   <main>
+    <div id="goals" class="goals" hidden></div>
     <div id="board" class="board" role="grid" aria-label="Board"></div>
     <div id="tray" class="tray" aria-label="Pieces"></div>
   </main>
@@ -51,6 +52,7 @@
     <div class="sheet">
       <h2>No moves left</h2>
       <p class="final"><span id="final">0</span></p>
+      <p id="qstars" class="qstars" hidden></p>
       <p id="newbest" class="newbest" hidden>New best!</p>
       <p class="hint">None of your pieces fit on the board.</p>
       <button id="again" class="primary-btn" type="button">Play again</button>
@@ -94,6 +96,7 @@
     <div class="sheet">
       <h2>Game</h2>
       <div id="modelist" class="modelist"></div>
+      <div id="levels" class="levels" hidden></div>
       <button id="specials" class="toggle-btn" type="button" aria-pressed="false">
         <span>Special blocks 💣 🪨 ⭐</span><b>Off</b>
       </button>
@@ -106,7 +109,7 @@
       <button id="haptics" class="toggle-btn" type="button" aria-pressed="true">
         <span>Haptics 📳</span><b>On</b>
       </button>
-      <p class="hint small">Each mode, with or without specials, keeps its own game and best. Daily Duel: same pieces for everyone today, one try each.</p>
+      <p id="modes-hint" class="hint small">Each mode, with or without specials, keeps its own game and best. Daily Duel: same pieces for everyone today, one try each.</p>
       <button id="start" class="primary-btn" type="button">Start</button>
       <button id="newgame" class="text-btn" type="button">New game</button>
       <button id="scores-open" class="text-btn" type="button">🏆 Scoreboard</button>
@@ -114,7 +117,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=64"></script>
+  <script type="module" src="js/app.js?v=65"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>

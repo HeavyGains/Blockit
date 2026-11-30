@@ -6,15 +6,19 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=64';
+} from './logic.js?v=65';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=64';
-import { online, queueScore, fetchBoard } from './online.js?v=64';
-import { sfx, unlock, setSoundOn } from './sound.js?v=64';
-import { haptic, setHapticsOn } from './haptics.js?v=64';
+} from './hex.js?v=65';
+import {
+  LEVELS, CHAPTERS, levelById, levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
+  goalLabel, allGoalsDone, starsFor, questStatus,
+} from './quest.js?v=65';
+import { online, queueScore, fetchBoard } from './online.js?v=65';
+import { sfx, unlock, setSoundOn } from './sound.js?v=65';
+import { haptic, setHapticsOn } from './haptics.js?v=65';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -36,6 +40,8 @@ const streakEl = document.getElementById('streak');
 const bestEl = document.getElementById('best');
 const whoEl = document.getElementById('who');
 const modeTagEl = document.getElementById('modetag');
+const bestLabelEl = document.querySelector('.best-label');
+const goalsEl = document.getElementById('goals');
 
 let board = emptyBoard();
 let tray = [null, null, null]; // dealt by loadGame or newGame below
@@ -45,6 +51,9 @@ let newBest = false; // beat the saved best during this game
 let trickSet = false; // the tray in play is a trick set
 let day = '';  // Daily Duel: the day this game belongs to
 let setNo = 0; // Daily Duel: which set of the day is in the tray
+let qs = null;        // Quest: { id, setsLeft, progress } of the level being played
+let turnStart = null; // Quest: gems and stones on the board before this turn
+let questEnd = null;  // Quest: { id, won, stars } once a level is over
 
 // ---------- Players and best scores (saved on this device) ----------
 
@@ -86,6 +95,8 @@ const hex = () => mode === 'hex' || mode === 'hexgravity';
 const hexGravity = () => mode === 'hexgravity';
 // Either kind of Gravity: blocks fall after a clear, and chains score more.
 const anyGravity = () => gravity() || hexGravity();
+// Quest: levels with goals and a set limit, played on the Classic board.
+const quest = () => mode === 'quest';
 let soundOn = store.get('blockit.sound', true) !== false;
 setSoundOn(soundOn);
 let hapticsOn = store.get('blockit.haptics', true) !== false;
@@ -96,8 +107,8 @@ document.addEventListener('pointerdown', unlock, { capture: true });
 // Each mode, with or without special blocks, keeps its own game and best.
 // Classic without specials keeps the original 'blockit.best'.
 // Each of those also has its own Daily Duel, with its own best.
-const daily = () => duel;
-const variant = () => (specials ? `${mode}-special` : mode);
+const daily = () => duel && !quest();
+const variant = () => (specials && !quest() ? `${mode}-special` : mode);
 const plainBestKey = v => (v === 'classic' ? 'blockit.best' : `blockit.best.${v}`);
 const bestKey = () => (daily() ? `blockit.best.${duelId(variant())}` : plainBestKey(variant()));
 let bests = store.get(bestKey(), {});
@@ -109,7 +120,7 @@ function saveBest() {
     store.set(bestKey(), bests);
     newBest = true;
     // A Duel score goes online when the Duel ends, with its day.
-    if (!daily()) queueScore({ player, mode: variant(), score: score.score });
+    if (!daily() && !quest()) queueScore({ player, mode: variant(), score: score.score });
   }
 }
 
@@ -229,7 +240,7 @@ function choosePlayer(name) {
   saveBest();
   drawScore();
   playersEl.hidden = true;
-  if (daily()) switchGame(); // each player has their own Daily Duel game
+  if (daily() || quest()) switchGame(); // each player has their own Daily Duel game and Quest
 }
 
 function drawPlayers() {
@@ -420,7 +431,9 @@ function drawScore() {
   streakEl.textContent = `x${score.streak}`;
   whoEl.textContent = player;
   bestEl.textContent = best().toLocaleString();
-  modeTagEl.textContent = daily()
+  bestLabelEl.firstChild.textContent = quest() ? '★ ' : 'Best ';
+  if (quest()) bestEl.textContent = String(totalStars());
+  modeTagEl.textContent = quest() ? `Quest ${qs ? qs.id : ''} ▾` : daily()
     ? `${duelName(variant())} ▾`
     : `${MODES.find(m => m.id === mode).name}${specials ? ' · Specials' : ''} ▾`;
 }
@@ -429,6 +442,7 @@ function draw() {
   drawBoard();
   drawTray();
   drawScore();
+  drawGoals();
 }
 
 // Floating "+points" at the middle of the placed piece, which is where the clear happened.
@@ -611,6 +625,7 @@ trayEl.addEventListener('pointercancel', e => endDrag(e, false));
 // ---------- Turn ----------
 
 function placePiece(index, piece, row, col) {
+  if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board) };
   board = G.place(board, piece, row, col, piece.color);
   tray[index] = null;
   const lines = G.fullLines(board);
@@ -1123,6 +1138,7 @@ function showChainPop(lines, result) {
 }
 
 function afterTurn() {
+  if (quest()) { afterQuestTurn(); return; }
   if (trayEmpty(tray)) {
     if (trickSet) {
       score = { ...score, score: score.score + TRICK_BONUS };
@@ -1152,6 +1168,8 @@ const overAltBtn = document.getElementById('over-alt');
 function showOver() {
   document.getElementById('final').textContent = score.score.toLocaleString();
   document.getElementById('newbest').hidden = !newBest;
+  questStarsEl.hidden = true;
+  if (quest() && questEnd) { showQuestOver(); return; }
   const title = overEl.querySelector('h2');
   const hint = overEl.querySelector('.hint');
   if (daily()) {
@@ -1206,10 +1224,11 @@ async function shareScore() {
 // (or closing the page) and coming back picks up where you left off.
 
 // Daily Duel keeps one game per player, since each gets one try a day.
-const gameKey = () => (daily() ? `blockit.game.${duelId(variant())}.${player}` : `blockit.game.${variant()}`);
+const gameKey = () => (daily() ? `blockit.game.${duelId(variant())}.${player}`
+  : quest() ? `blockit.game.quest.${player}` : `blockit.game.${variant()}`);
 
 function saveGame() {
-  store.set(gameKey(), { board, tray, score, trickSet, day, setNo });
+  store.set(gameKey(), { board, tray, score, trickSet, day, setNo, quest: quest() ? qs : null });
 }
 
 function forgetGame() {
@@ -1223,6 +1242,10 @@ function loadGame() {
     && g.board.every(line => Array.isArray(line) && line.length === side())
     && Array.isArray(g.tray) && g.tray.length === 3 && g.score && typeof g.score.score === 'number';
   if (!ok || G.over(g.board, g.tray)) return false;
+  if (quest() && !(g.quest && levelById(g.quest.id))) return false;
+  if (quest() && g.quest.id !== questProgress().at) return false; // another level was picked
+  qs = quest() ? g.quest : null;
+  questEnd = null;
   if (daily() && g.day !== dayKey()) return false; // yesterday's duel is over
   day = g.day || '';
   setNo = g.setNo || 0;
@@ -1238,6 +1261,12 @@ function loadGame() {
 
 function newGame() {
   board = G.empty();
+  questEnd = null;
+  if (quest()) {
+    const level = levelById(questProgress().at) || LEVELS[0];
+    board = levelBoard(level);
+    qs = { id: level.id, setsLeft: level.sets - 1, progress: newProgress() };
+  }
   trickSet = false;
   score = newScore();
   pickFx(true);
@@ -1256,6 +1285,8 @@ function newGame() {
       showOver();
       return;
     }
+  } else if (quest()) {
+    tray = G.deal(board); // the level's board: every set can still be placed whole
   } else {
     tray = specials ? withSpecials(G.deal(null)) : G.deal(null);
   }
@@ -1263,13 +1294,181 @@ function newGame() {
   draw();
 }
 
-againBtn.addEventListener('click', () => (daily() ? shareScore() : newGame()));
+againBtn.addEventListener('click', () => {
+  if (daily()) shareScore();
+  else if (quest() && questEnd && !questEnd.won) retryLevel();
+  else newGame(); // Quest: questProgress().at is already the next level after a win
+});
 // Leave the duel for the normal game of the same mode.
 overAltBtn.addEventListener('click', () => {
+  if (quest()) { retryLevel(); return; }
   duel = false;
   store.set('blockit.duel', duel);
   switchGame();
 });
+
+// ---------- Quest ----------
+// Each player's Quest: stars per level (best kept) and the level to play next.
+
+const questStarsEl = document.getElementById('qstars');
+const levelsEl = document.getElementById('levels');
+const questKey = () => `blockit.quest.${player}`;
+function questProgress() {
+  const p = store.get(questKey(), null);
+  return {
+    stars: p && typeof p.stars === 'object' && p.stars ? p.stars : {},
+    at: p && levelById(p.at) ? p.at : LEVELS[0].id,
+  };
+}
+const saveQuestProgress = p => store.set(questKey(), p);
+const totalStars = () => Object.values(questProgress().stars).reduce((a, b) => a + b, 0);
+const stonesOn = b => countSpecial(b, 'stone') + countSpecial(b, 'crack');
+const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+
+// A level is open once the one before it has been won (the first is always open).
+function levelOpen(id) {
+  const i = LEVELS.findIndex(l => l.id === id);
+  return i === 0 || (i > 0 && questProgress().stars[LEVELS[i - 1].id] > 0);
+}
+
+const GOAL_ICON = { score: '★', lines: '≡', gems: '', stones: '', combo: '×', wipe: '○' };
+const GOAL_NAME = { score: 'Score', lines: 'Lines', gems: 'Gems', stones: 'Stones', combo: 'At once', wipe: 'Wipe' };
+
+// The goal bar above the board: each goal's progress, then the sets.
+function drawGoals() {
+  document.body.classList.toggle('questing', quest());
+  goalsEl.hidden = !quest() || !qs;
+  if (goalsEl.hidden) return;
+  const level = levelById(qs.id);
+  const chips = level.goals.map(g => {
+    const el = document.createElement('div');
+    el.className = 'goal';
+    if (goalDone(g, qs.progress)) el.classList.add('done');
+    const have = goalHave(g, qs.progress), need = goalNeed(g);
+    const icon = g.type === 'gems' || g.type === 'stones' ? `<i class="gi ${g.type}"></i>` : `<i class="gi">${GOAL_ICON[g.type]}</i>`;
+    const nums = g.type === 'score' ? `${have.toLocaleString()}<small>/${need.toLocaleString()}</small>` : `${have}<small>/${need}</small>`;
+    el.innerHTML = `<span class="gname">${GOAL_NAME[g.type]}</span><span class="gnum">${icon}${nums}</span>`
+      + `<span class="gbar"><i style="width:${Math.round((have / need) * 100)}%"></i></span>`;
+    return el;
+  });
+  // Sets: which one is in play, out of how many, and when the stars drop.
+  const setNow = level.sets - qs.setsLeft;
+  const [three, two] = level.stars || [Math.ceil(level.sets * 0.3), Math.ceil(level.sets * 0.1)];
+  const starsNow = starsFor(level, qs.setsLeft);
+  const sets = document.createElement('div');
+  sets.className = 'goal sets';
+  sets.innerHTML = `<span class="gname">Set</span><span class="gnum">${setNow}<small>/${level.sets}</small></span>`
+    + `<span class="gstars" title="Finish by set ${level.sets - three} for 3 stars, set ${level.sets - two} for 2">${starText(starsNow)}</span>`;
+  goalsEl.replaceChildren(...chips, sets);
+}
+
+// After each placement in Quest: count what the turn did, then win, lose,
+// deal the next set, or keep going.
+function afterQuestTurn() {
+  const level = levelById(qs.id);
+  const wiped = (score.bonus || 0) > 0;
+  const progress = addTurn(qs.progress, {
+    lines: score.lines || 0,
+    gems: turnStart ? turnStart.gems - countSpecial(board, 'gem') : 0,
+    stones: turnStart ? turnStart.stones - stonesOn(board) : 0,
+    wiped,
+  });
+  qs = { ...qs, progress: { ...progress, score: score.score } };
+  turnStart = null;
+  if (trayEmpty(tray) && !allGoalsDone(level, qs.progress) && qs.setsLeft > 0) {
+    qs = { ...qs, setsLeft: qs.setsLeft - 1 };
+    tray = G.deal(board);
+  }
+  draw();
+  const status = questStatus(level, { board, setsLeft: qs.setsLeft, progress: qs.progress }, tray, G.fits);
+  if (status === 'playing') { saveGame(); return; }
+  forgetGame();
+  finishLevel(level, status === 'won');
+}
+
+function finishLevel(level, won) {
+  const p = questProgress();
+  const stars = won ? starsFor(level, qs.setsLeft) : 0;
+  if (won) {
+    p.stars[level.id] = Math.max(p.stars[level.id] || 0, stars);
+    const next = LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1];
+    if (next) p.at = next.id;
+    saveQuestProgress(p);
+  }
+  questEnd = { id: level.id, won, stars, next: won ? LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1] || null : null };
+  drawScore();
+  // Let the last clear finish before the result shows.
+  setTimeout(() => {
+    showOver();
+    if (won) { sfx.fanfare(); haptic.fanfare(); } else { sfx.gameOver(); haptic.gameOver(); }
+  }, won ? 500 : 0);
+}
+
+function showQuestOver() {
+  const level = levelById(questEnd.id);
+  const title = overEl.querySelector('h2');
+  const hint = overEl.querySelector('.hint');
+  document.getElementById('newbest').hidden = true;
+  questStarsEl.hidden = !questEnd.won;
+  questStarsEl.textContent = starText(questEnd.stars);
+  if (questEnd.won) {
+    title.textContent = `Level ${level.id} clear!`;
+    const left = qs.setsLeft;
+    hint.textContent = questEnd.next
+      ? `${left} ${left === 1 ? 'set' : 'sets'} to spare. Next: ${questEnd.next.name}.`
+      : 'You finished chapter 1! More chapters are coming.';
+    againBtn.textContent = questEnd.next ? 'Next level' : 'Play again';
+    againBtn.hidden = false;
+    overAltBtn.textContent = 'Replay this level';
+    overAltBtn.hidden = !questEnd.next;
+  } else {
+    const ranOut = trayEmpty(tray) && qs.setsLeft === 0;
+    title.textContent = ranOut ? 'Out of sets' : 'No moves left';
+    hint.textContent = level.goals.filter(g => !goalDone(g, qs.progress))
+      .map(g => `${goalLabel(g)}: ${goalHave(g, qs.progress).toLocaleString()} of ${goalNeed(g).toLocaleString()}`).join(' · ');
+    againBtn.textContent = 'Try again';
+    overAltBtn.hidden = true;
+  }
+  overEl.hidden = false;
+}
+
+// Play the level that just ended again.
+function retryLevel() {
+  if (questEnd) saveQuestProgress({ ...questProgress(), at: questEnd.id });
+  newGame();
+}
+
+// Game sheet, when Quest is picked: one chip per level, with its stars.
+function drawLevels() {
+  levelsEl.hidden = pick.mode !== 'quest';
+  if (levelsEl.hidden) return;
+  const p = questProgress();
+  const ch = CHAPTERS[0];
+  const head = document.createElement('p');
+  head.className = 'levels-head';
+  head.textContent = `${ch.name} · ★ ${totalStars()} of ${ch.levels.length * 3}`;
+  const grid = document.createElement('div');
+  grid.className = 'levelgrid';
+  for (const l of ch.levels) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lvl';
+    const open = levelOpen(l.id);
+    b.disabled = !open;
+    b.setAttribute('aria-pressed', String(l.id === pick.level));
+    if (l.goals.length > 1 && l.id.endsWith('-10')) b.classList.add('boss');
+    const st = p.stars[l.id] || 0;
+    b.innerHTML = `<b>${l.id.split('-')[1]}</b><span>${open ? starText(st) : '🔒'}</span>`;
+    b.setAttribute('aria-label', `Level ${l.id}, ${l.name}`);
+    b.addEventListener('click', () => { pick.level = l.id; drawLevels(); });
+    grid.append(b);
+  }
+  const lv = levelById(pick.level);
+  const about = document.createElement('p');
+  about.className = 'levels-about';
+  about.textContent = lv ? `${lv.name}: ${lv.goals.map(goalLabel).join(' + ')} in ${lv.sets} sets` : '';
+  levelsEl.replaceChildren(head, grid, about);
+}
 
 // ---------- Mode menu ----------
 // Tapping a mode, Special blocks or Daily Duel only picks it. Start then goes
@@ -1287,6 +1486,7 @@ const MODE_PICS = {
   gravity:    ['.f..', '....', '1.55', '1225'],
   hex:        ['03..', '.33.', '2..1', '221.'],
   hexgravity: ['.f..', '....', '1.5.', '1255'],
+  quest:      ['.g..s...', '22222.3.', '...g.33.', '1...s..4'],
 };
 function modePic(id) {
   const pic = document.createElement('div');
@@ -1297,6 +1497,7 @@ function modePic(id) {
     for (const ch of line) {
       const i = document.createElement('i');
       if (ch === 'f') { i.dataset.c = '4'; i.className = 'fall'; }
+      else if (ch === 'g' || ch === 's') i.className = ch === 'g' ? 'gem' : 'stone';
       else if (ch !== '.') i.dataset.c = ch;
       row.append(i);
     }
@@ -1310,6 +1511,7 @@ function drawModes() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mode-btn';
+    if (m.id === 'quest') b.classList.add('wide');
     b.setAttribute('aria-pressed', String(m.id === pick.mode));
     const name = document.createElement('b');
     name.textContent = m.name;
@@ -1339,7 +1541,15 @@ function drawSpecials() {
   specialsBtn.querySelector('b').textContent = pick.specials ? 'On' : 'Off';
   duelBtn.setAttribute('aria-pressed', String(pick.duel));
   duelBtn.querySelector('b').textContent = pick.duel ? 'On' : 'Off';
-  document.getElementById('newgame').hidden = pick.duel; // one try a day
+  // Quest has its own levels instead of specials and duels.
+  const q = pick.mode === 'quest';
+  const newBtn = document.getElementById('newgame');
+  newBtn.hidden = pick.duel && !q; // one try a day
+  newBtn.textContent = q ? 'Restart level' : 'New game';
+  specialsBtn.hidden = q;
+  document.getElementById('modes-hint').hidden = q;
+  duelBtn.hidden = q;
+  drawLevels();
 }
 duelBtn.addEventListener('click', () => { pick.duel = !pick.duel; drawSpecials(); });
 specialsBtn.addEventListener('click', () => { pick.specials = !pick.specials; drawSpecials(); });
@@ -1382,7 +1592,7 @@ hapticsBtn.addEventListener('click', () => {
 
 modeTagEl.addEventListener('click', () => {
   if (busy || drag) return;
-  pick = { mode, specials, duel };
+  pick = { mode, specials, duel, level: quest() && qs ? qs.id : questProgress().at };
   drawModes();
   drawSpecials();
   drawSound();
@@ -1391,11 +1601,23 @@ modeTagEl.addEventListener('click', () => {
 });
 document.getElementById('start').addEventListener('click', () => {
   modesEl.hidden = true;
-  if (applyPick()) switchGame();
+  const changed = applyPick();
+  // Quest: a different level than the one in play starts fresh (switchGame
+  // only resumes a saved game of the picked level).
+  if (changed || pickLevel()) switchGame();
 });
+
+// Quest: make the level picked in the sheet the one to play. True if it changed.
+function pickLevel() {
+  if (!quest() || !pick.level) return false;
+  const p = questProgress();
+  saveQuestProgress({ ...p, at: pick.level });
+  return pick.level !== p.at || !!questEnd;
+}
 document.getElementById('newgame').addEventListener('click', () => {
   modesEl.hidden = true;
   applyPick();
+  pickLevel();
   bests = store.get(bestKey(), {});
   newGame();
 });
