@@ -6,23 +6,23 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=68';
+} from './logic.js?v=69';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=68';
+} from './hex.js?v=69';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=68';
-import { MACHINES } from './machines.js?v=68';
+} from './quest.js?v=69';
+import { MACHINES } from './machines.js?v=69';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, setLevelStore,
-} from './chapters.js?v=68';
-import { online, queueScore, fetchBoard } from './online.js?v=68';
-import { sfx, unlock, setSoundOn } from './sound.js?v=68';
-import { haptic, setHapticsOn } from './haptics.js?v=68';
+} from './chapters.js?v=69';
+import { online, queueScore, fetchBoard } from './online.js?v=69';
+import { sfx, unlock, setSoundOn } from './sound.js?v=69';
+import { haptic, setHapticsOn } from './haptics.js?v=69';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1502,6 +1502,8 @@ function afterQuestTurn() {
 function finishLevel(level, won) {
   const p = questProgress();
   const stars = won ? starsFor(level, qs.setsLeft) : 0;
+  const ch = chapterOf(level.id);
+  const wasDone = ch.levels.every(l => p.stars[l.id] > 0);
   if (won) {
     p.stars[level.id] = Math.max(p.stars[level.id] || 0, stars);
     const next = nextLevel(level.id);
@@ -1511,10 +1513,58 @@ function finishLevel(level, won) {
   questEnd = { id: level.id, won, stars, next: won ? nextLevel(level.id) : null };
   drawScore();
   // Let the last clear finish before the result shows.
+  // The level that finishes a machine gets the big finale first.
+  const finale = won && !wasDone && ch.levels.every(l => p.stars[l.id] > 0);
   setTimeout(() => {
+    if (finale) { showFinale(ch, level.id, showOver); return; }
     showOver();
     if (won) { sfx.fanfare(); haptic.fanfare(); } else { sfx.gameOver(); haptic.gameOver(); }
   }, won ? 500 : 0);
+}
+
+// ---------- Machine finale ----------
+// When the last part goes in: the machine fills the screen, the last part
+// drops in, then a flash, confetti, and the machine powers on with its own
+// flourish (the sleigh flies off and back, the factory revs up).
+const finaleEl = document.getElementById('finale');
+function showFinale(ch, freshId, then) {
+  const m = MACHINES[ch.machine];
+  const wrap = machineEl(ch, freshId);
+  wrap.querySelector('.machine-label').remove();
+  const svg = wrap.querySelector('svg');
+  svg.classList.remove('on');
+  svg.classList.add('fin', `fin-${ch.machine}`);
+  document.getElementById('finale-stage').replaceChildren(wrap);
+  document.getElementById('finale-title').textContent = `${m.name} complete!`;
+  document.getElementById('finale-sub').textContent = m.running;
+  finaleEl.classList.remove('lit');
+  finaleEl.hidden = false;
+  const confetti = document.getElementById('confetti');
+  confetti.replaceChildren();
+  setTimeout(() => {
+    svg.classList.add('on');
+    finaleEl.classList.add('lit');
+    sfx.fanfare();
+    haptic.fanfare();
+    if (calm()) return;
+    // Confetti in the block colors: little squares tumbling down.
+    for (let i = 0; i < 60; i++) {
+      const bit = document.createElement('i');
+      bit.style.setProperty('--x', `${Math.random() * 100}%`);
+      bit.style.setProperty('--d', `${Math.random() * 0.9}s`);
+      bit.style.setProperty('--t', `${2.2 + Math.random() * 1.6}s`);
+      bit.style.setProperty('--r', `${Math.random() * 720 - 360}deg`);
+      bit.style.setProperty('--drift', `${Math.random() * 80 - 40}px`);
+      bit.style.background = `var(--c${i % 6})`;
+      confetti.append(bit);
+    }
+    setTimeout(() => sfx.fanfare(), 900);
+  }, calm() ? 100 : 1300);
+  document.getElementById('finale-go').onclick = () => {
+    finaleEl.hidden = true;
+    confetti.replaceChildren();
+    then();
+  };
 }
 
 function showQuestOver() {
