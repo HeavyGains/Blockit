@@ -6,20 +6,23 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=67';
+} from './logic.js?v=68';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=67';
+} from './hex.js?v=68';
 import {
-  LEVELS, CHAPTERS, levelById, levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
+  levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=67';
-import { MACHINES } from './machines.js?v=67';
-import { online, queueScore, fetchBoard } from './online.js?v=67';
-import { sfx, unlock, setSoundOn } from './sound.js?v=67';
-import { haptic, setHapticsOn } from './haptics.js?v=67';
+} from './quest.js?v=68';
+import { MACHINES } from './machines.js?v=68';
+import {
+  CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, setLevelStore,
+} from './chapters.js?v=68';
+import { online, queueScore, fetchBoard } from './online.js?v=68';
+import { sfx, unlock, setSoundOn } from './sound.js?v=68';
+import { haptic, setHapticsOn } from './haptics.js?v=68';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -66,6 +69,7 @@ const store = {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: just don't save */ }
   },
 };
+setLevelStore(store); // generated Quest levels are made once and kept
 // Players are added by name on this device. Phones that already had Jason and
 // Amy keep them; a new phone starts by asking for a name.
 const savedPlayer = store.get('blockit.player', null);
@@ -1266,7 +1270,7 @@ function newGame() {
   board = G.empty();
   questEnd = null;
   if (quest()) {
-    const level = levelById(questProgress().at) || LEVELS[0];
+    const level = levelById(questProgress().at) || levelById(firstLevelId());
     board = levelBoard(level);
     qs = { id: level.id, setsLeft: level.sets - 1, progress: newProgress() };
   }
@@ -1316,7 +1320,6 @@ overAltBtn.addEventListener('click', () => {
 const questStarsEl = document.getElementById('qstars');
 const questTowerEl = document.getElementById('qtower');
 const mapEl = document.getElementById('qmap');
-const chapterOf = id => CHAPTERS.find(ch => ch.levels.some(l => l.id === id)) || CHAPTERS[0];
 
 // A chapter's machine: one part per won level, trimmed by its stars. When
 // every level is won, it runs. fresh: a level id whose part installs with
@@ -1350,8 +1353,10 @@ function machineEl(ch, fresh = null) {
 
 // The Quest map: the machine, then every level with its goals and stars.
 // Tap an open level to play it.
-function openMap() {
-  const ch = CHAPTERS[0];
+let mapChapter = 1;
+function openMap(chId = null) {
+  mapChapter = chId || chapterOf(quest() && qs ? qs.id : questProgress().at)?.id || 1;
+  const ch = chapterById(mapChapter);
   const p = questProgress();
   const list = document.createElement('div');
   list.className = 'maplist';
@@ -1361,7 +1366,7 @@ function openMap() {
     b.type = 'button';
     b.className = 'maprow';
     if (quest() && qs && qs.id === l.id && !questEnd) b.classList.add('current');
-    if (l.id.endsWith('-10')) b.classList.add('boss');
+    if (l === ch.levels[ch.levels.length - 1]) b.classList.add('boss');
     b.disabled = !open;
     const st = p.stars[l.id] || 0;
     b.innerHTML = `<b>${l.id.split('-')[1]}</b><span class="mapname">${l.name}<small>${l.goals.map(goalLabel).join(' + ')} · ${l.sets} sets</small></span>`
@@ -1369,7 +1374,10 @@ function openMap() {
     b.addEventListener('click', () => playLevel(l.id));
     list.append(b);
   }
-  document.getElementById('qmap-head').textContent = `${ch.name} · ★ ${totalStars()} of ${ch.levels.length * 3}`;
+  document.getElementById('qmap-head').replaceChildren(
+    chapterChips(ch.id, id => openMap(id)),
+    `${ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`,
+  );
   document.getElementById('qmap-tower').replaceChildren(machineEl(ch));
   document.getElementById('qmap-list').replaceChildren(list);
   mapEl.hidden = false;
@@ -1390,7 +1398,8 @@ function playLevel(id) {
 }
 document.getElementById('qmap-close').addEventListener('click', () => { mapEl.hidden = true; });
 mapEl.addEventListener('click', e => { if (e.target === mapEl) mapEl.hidden = true; });
-document.getElementById('qmap-open').addEventListener('click', () => { modesEl.hidden = true; openMap(); });
+const mapOpenBtn = document.getElementById('qmap-open');
+mapOpenBtn.addEventListener('click', () => { modesEl.hidden = true; openMap(); });
 document.getElementById('over-map').addEventListener('click', () => { overEl.hidden = true; openMap(); });
 const levelsEl = document.getElementById('levels');
 const questKey = () => `blockit.quest.${player}`;
@@ -1398,7 +1407,7 @@ function questProgress() {
   const p = store.get(questKey(), null);
   return {
     stars: p && typeof p.stars === 'object' && p.stars ? p.stars : {},
-    at: p && levelById(p.at) ? p.at : LEVELS[0].id,
+    at: p && levelById(p.at) ? p.at : firstLevelId(),
   };
 }
 const saveQuestProgress = p => store.set(questKey(), p);
@@ -1406,10 +1415,33 @@ const totalStars = () => Object.values(questProgress().stars).reduce((a, b) => a
 const stonesOn = b => countSpecial(b, 'stone') + countSpecial(b, 'crack');
 const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
-// A level is open once the one before it has been won (the first is always open).
+// A level is open once the one before it has been won (the very first is
+// always open). A seasonal chapter's first level is open all season.
 function levelOpen(id) {
-  const i = LEVELS.findIndex(l => l.id === id);
-  return i === 0 || (i > 0 && questProgress().stars[LEVELS[i - 1].id] > 0);
+  const ch = chapterOf(id);
+  if (ch && ch.levels[0].id === id && inSeason(ch)) return true;
+  const prev = prevLevel(id);
+  return !prev || questProgress().stars[prev.id] > 0;
+}
+const chapterStars = ch => { const st = questProgress().stars; return ch.levels.reduce((a, l) => a + (st[l.id] || 0), 0); };
+const chapterOpen = ch => levelOpen(ch.levels[0].id);
+
+// A row of chapter chips (machine names). Locked chapters show a lock.
+function chapterChips(current, onPick) {
+  const row = document.createElement('div');
+  row.className = 'chips chapterchips';
+  for (const ch of CHAPTERS) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.setAttribute('aria-pressed', String(ch.id === current));
+    const open = chapterOpen(ch);
+    b.disabled = !open;
+    b.textContent = `${open ? '' : '🔒 '}${MACHINES[ch.machine].name}${ch.season ? ' 🎄' : ''}`;
+    b.addEventListener('click', () => onPick(ch.id));
+    row.append(b);
+  }
+  return row;
 }
 
 const GOAL_ICON = { score: '★', lines: '≡', gems: '', stones: '', combo: '×', wipe: '○' };
@@ -1472,11 +1504,11 @@ function finishLevel(level, won) {
   const stars = won ? starsFor(level, qs.setsLeft) : 0;
   if (won) {
     p.stars[level.id] = Math.max(p.stars[level.id] || 0, stars);
-    const next = LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1];
+    const next = nextLevel(level.id);
     if (next) p.at = next.id;
     saveQuestProgress(p);
   }
-  questEnd = { id: level.id, won, stars, next: won ? LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1] || null : null };
+  questEnd = { id: level.id, won, stars, next: won ? nextLevel(level.id) : null };
   drawScore();
   // Let the last clear finish before the result shows.
   setTimeout(() => {
@@ -1499,7 +1531,7 @@ function showQuestOver() {
     const left = qs.setsLeft;
     hint.textContent = questEnd.next
       ? `${left} ${left === 1 ? 'set' : 'sets'} to spare. Next: ${questEnd.next.name}.`
-      : 'You finished chapter 1! More chapters are coming.';
+      : 'You finished every chapter! More are coming.';
     againBtn.textContent = questEnd.next ? 'Next level' : 'Play again';
     againBtn.hidden = false;
     overAltBtn.textContent = 'Replay this level';
@@ -1527,10 +1559,16 @@ function drawLevels() {
   levelsEl.hidden = pick.mode !== 'quest';
   if (levelsEl.hidden) return;
   const p = questProgress();
-  const ch = CHAPTERS[0];
+  const ch = chapterOf(pick.level) || CHAPTERS[0];
   const head = document.createElement('p');
   head.className = 'levels-head';
-  head.textContent = `${ch.name} · ★ ${totalStars()} of ${ch.levels.length * 3}`;
+  head.textContent = `${ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`;
+  const chips = chapterChips(ch.id, id => {
+    const c = chapterById(id);
+    // The first level of that chapter you haven't won yet, else its first.
+    pick.level = (c.levels.find(l => levelOpen(l.id) && !p.stars[l.id]) || c.levels[0]).id;
+    drawLevels();
+  });
   const grid = document.createElement('div');
   grid.className = 'levelgrid';
   for (const l of ch.levels) {
@@ -1540,7 +1578,7 @@ function drawLevels() {
     const open = levelOpen(l.id);
     b.disabled = !open;
     b.setAttribute('aria-pressed', String(l.id === pick.level));
-    if (l.goals.length > 1 && l.id.endsWith('-10')) b.classList.add('boss');
+    if (l === ch.levels[ch.levels.length - 1]) b.classList.add('boss');
     const st = p.stars[l.id] || 0;
     b.innerHTML = `<b>${l.id.split('-')[1]}</b><span>${open ? starText(st) : '🔒'}</span>`;
     b.setAttribute('aria-label', `Level ${l.id}, ${l.name}`);
@@ -1551,8 +1589,9 @@ function drawLevels() {
   const about = document.createElement('p');
   about.className = 'levels-about';
   about.textContent = lv ? `${lv.name}: ${lv.goals.map(goalLabel).join(' + ')} in ${lv.sets} sets` : '';
-  levelsEl.replaceChildren(head, grid, about);
-  levelsEl.append(document.getElementById('qmap-open'));
+  grid.style.setProperty('--n', Math.min(ch.levels.length, 5));
+  levelsEl.replaceChildren(chips, head, grid, about);
+  levelsEl.append(mapOpenBtn);
 }
 
 // ---------- Mode menu ----------

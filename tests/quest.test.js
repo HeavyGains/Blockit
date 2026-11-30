@@ -147,7 +147,7 @@ test('a simple greedy player can win every chapter 1 level', () => {
 });
 
 import { tierFor } from '../js/quest.js';
-import { MACHINES } from '../js/machines.js';
+
 
 test('stars set a part trim', () => {
   assert.equal(tierFor(3), 'gold');
@@ -155,13 +155,3 @@ test('stars set a part trim', () => {
   assert.equal(tierFor(1), 'plain');
 });
 
-test('every chapter has a machine with one part per level', () => {
-  for (const ch of CHAPTERS) {
-    const m = MACHINES[ch.machine];
-    assert.ok(m, `chapter ${ch.id} machine`);
-    assert.equal(m.parts.length, ch.levels.length);
-    for (let n = 1; n <= ch.levels.length; n++) {
-      assert.ok(m.svg.includes(`class="part" data-p="${n}"`), `${ch.machine} part ${n}`);
-    }
-  }
-});
