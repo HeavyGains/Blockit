@@ -1168,3 +1168,57 @@ body.questing main { gap: 12px; }
 .chapterchips { margin: 0 0 8px; }
 .chapterchips .chip:disabled { opacity: 0.45; }
 #qmap-head { display: grid; gap: 4px; }
+
+/* ---------- Machine finale ---------- */
+
+#finale { background: radial-gradient(circle at 50% 40%, rgba(40, 52, 82, 0.96), rgba(6, 9, 16, 0.97)); overflow: hidden; }
+.finale-box { position: relative; z-index: 2; width: min(440px, calc(100vw - 24px)); display: grid; justify-items: center; gap: 10px; text-align: center; color: #f2f4f8; }
+.finale-kicker { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: #f5c542; opacity: 0; transition: opacity 400ms; }
+#finale-stage { width: 100%; }
+#finale-stage .machine { max-width: 100%; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+#finale-title { margin: 4px 0 0; font-size: 28px; font-weight: 900; opacity: 0; transform: scale(0.6); }
+#finale-sub { margin: 0; color: #c9d2e3; opacity: 0; }
+#finale-go { width: auto; padding: 12px 36px; opacity: 0; pointer-events: none; }
+#finale.lit .finale-kicker, #finale.lit #finale-sub { opacity: 1; }
+#finale.lit #finale-title { animation: finale-pop 600ms cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
+#finale.lit #finale-go { opacity: 1; pointer-events: auto; transition: opacity 400ms 1.4s; }
+@keyframes finale-pop { to { opacity: 1; transform: none; } }
+
+/* The flash as it powers on, and a jolt. */
+.finale-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
+#finale.lit .finale-flash { animation: finale-flash 700ms ease-out; }
+@keyframes finale-flash { 0% { opacity: 0; } 12% { opacity: 0.85; } 100% { opacity: 0; } }
+.machine.fin.on { animation: finale-jolt 500ms ease-out, finale-glow 2.4s ease-in-out 500ms infinite alternate; }
+@keyframes finale-jolt { 0% { transform: scale(1); } 30% { transform: scale(1.06) rotate(-1deg); } 60% { transform: scale(0.98) rotate(1deg); } 100% { transform: none; } }
+@keyframes finale-glow { from { box-shadow: 0 0 0 rgba(245, 197, 66, 0); } to { box-shadow: 0 0 34px rgba(245, 197, 66, 0.55); } }
+
+.confetti { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.confetti i {
+  position: absolute; top: -20px; left: var(--x); width: 10px; height: 10px; border-radius: 2px;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+  animation: finale-fall var(--t) cubic-bezier(0.3, 0.1, 0.6, 1) var(--d) forwards;
+}
+.confetti i:nth-child(3n) { width: 14px; }
+@keyframes finale-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--r)); } }
+
+/* Sleigh: flies off the right edge, comes back from the left, then bobs. */
+.machine.fin-sleigh.on .fly { animation: m-flyaway 3s ease-in-out, m-fly 2.6s ease-in-out 3s infinite; }
+@keyframes m-flyaway {
+  0% { transform: translate(0, 0) rotate(-2deg); }
+  44% { transform: translate(340px, -80px) rotate(-14deg); }
+  45% { transform: translate(-340px, -40px) rotate(-10deg); }
+  100% { transform: translate(0, 0) rotate(-2deg); }
+}
+.machine.fin-sleigh.on .sparkle { animation: m-blink 0.3s steps(2) infinite; }
+
+/* Factory: revs up fast for a few seconds, then settles. */
+.machine.fin-factory.on .gear.big { animation: m-spin 0.5s linear 6, m-spin 3s linear 3s infinite; }
+.machine.fin-factory.on .gear.small { animation: m-spin 0.35s linear 9 reverse, m-spin 1.9s linear 3.15s infinite reverse; }
+.machine.fin-factory.on .belt-blocks { animation: m-belt 0.8s linear 4, m-belt 2.4s linear 3.2s infinite; }
+.machine.fin-factory.on .rod { animation: m-press 0.4s ease-in-out 8, m-press 1.2s ease-in-out 3.2s infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .machine.fin.on, .machine.fin.on * { animation: none !important; }
+  #finale.lit .finale-flash { animation: none; }
+}
+.machine-wrap.replay { cursor: pointer; }

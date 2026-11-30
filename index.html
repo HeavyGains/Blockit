@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=68">
-  <link rel="stylesheet" href="css/styles.css?v=68">
+  <link rel="stylesheet" href="css/style.css?v=69">
+  <link rel="stylesheet" href="css/styles.css?v=69">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -94,6 +94,17 @@
     </div>
   </div>
 
+  <div id="finale" class="overlay" hidden>
+    <div class="finale-flash"></div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+    <div class="finale-box">
+      <p class="finale-kicker">Machine complete</p>
+      <div id="finale-stage"></div>
+      <h2 id="finale-title"></h2>
+      <p id="finale-sub" class="hint"></p>
+      <button id="finale-go" class="primary-btn" type="button">Continue</button>
+    </div>
+  </div>
   <div id="qmap" class="overlay" hidden>
     <div class="sheet mapsheet">
       <h2>Quest map</h2>
@@ -129,7 +140,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=68"></script>
+  <script type="module" src="js/app.js?v=69"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>
