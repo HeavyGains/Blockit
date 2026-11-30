@@ -19,8 +19,8 @@
 
 import {
   SIZE, emptyBoard, canPlace, place, fullLines, resolveClear, scorePlacement,
-  newScore, boardEmpty, specialOf, pieceSize,
-} from './logic.js?v=65';
+  newScore, boardEmpty, specialOf, pieceSize, PIECES,
+} from './logic.js?v=66';
 
 export const GOAL_TYPES = ['score', 'lines', 'gems', 'stones', 'combo', 'wipe'];
 export const GEM_COLOR = 3;   // color index gem blocks are drawn with
@@ -152,6 +152,51 @@ export function spotsFor(board, piece) {
     if (canPlace(board, piece, r, c)) list.push([r, c]);
   }
   return list;
+}
+
+// ---------- Best piece and towers ----------
+// Each won level adds its best piece (the one behind the biggest clear) to
+// the chapter's tower: gold for 3 stars, silver for 2, its own color for 1.
+
+// Is this turn's piece a better "best piece" than the one so far?
+// More lines at once wins; then more points.
+export function betterPiece(best, turn) {
+  if (!best) return true;
+  if (turn.lines !== best.lines) return turn.lines > best.lines;
+  return turn.gained > best.gained;
+}
+
+export const tierFor = stars => (stars >= 3 ? 'gold' : stars === 2 ? 'silver' : 'plain');
+export const TOWER_WIDTH = 6;
+
+// Stack pieces like a game of falling blocks in a well TOWER_WIDTH wide.
+// Each piece drops in the column where its top ends up lowest (leftmost on
+// a tie), so the tower stays tidy. entries: [{ id, ... }] in level order,
+// id a piece id from PIECES. Returns { cells: [{ r, c, i }], height } with
+// r counted up from the ground (0 = bottom row) and i the entry's index.
+export function buildTower(entries, width = TOWER_WIDTH) {
+  const tops = Array(width).fill(0); // height of each column so far
+  const cells = [];
+  entries.forEach((e, i) => {
+    const piece = PIECES.find(p => p.id === e.id);
+    if (!piece) return;
+    const { rows, cols } = pieceSize(piece);
+    if (cols > width) return;
+    let best = null;
+    for (let c = 0; c + cols <= width; c++) {
+      // Lowest base row where no cell of the piece hits the stack. A piece
+      // cell at shape row y sits at tower row base + (rows - 1 - y).
+      let base = 0;
+      for (const [y, x] of piece.cells) base = Math.max(base, tops[c + x] - (rows - 1 - y));
+      if (!best || base + rows < best.base + best.rows) best = { c, base, rows };
+    }
+    for (const [y, x] of piece.cells) {
+      const r = best.base + (rows - 1 - y), c = best.c + x;
+      cells.push({ r, c, i });
+      tops[c] = Math.max(tops[c], r + 1);
+    }
+  });
+  return { cells, height: Math.max(0, ...tops) };
 }
 
 // ---------- Chapter 1 (Classic) ----------

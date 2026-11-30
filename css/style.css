@@ -1047,3 +1047,73 @@ body.questing main { gap: 12px; }
 /* The Game sheet can be taller than a small phone: let it scroll. */
 #modes .sheet { max-height: calc(100dvh - 24px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
 #modes .hint[hidden] { display: none; }
+
+/* ---------- Quest towers and map ---------- */
+
+.qtower[hidden] { display: none; }
+.qtower { margin: 4px 0 8px; }
+.tower-wrap { display: grid; justify-items: center; gap: 6px; }
+.tower {
+  --t: 14px;
+  display: grid;
+  grid-template-columns: repeat(var(--tw), var(--t));
+  grid-template-rows: repeat(var(--th), var(--t));
+  gap: 2px;
+  padding: 0 10px 4px;
+  border-bottom: 3px solid rgba(128, 128, 128, 0.45);
+  overflow: hidden; /* a dropping piece starts above the top */
+  padding-top: 0;
+}
+.tower i { border-radius: 3px; background: var(--k, var(--c3)); box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25); }
+.tower i[data-c="0"] { --k: var(--c0); }
+.tower i[data-c="1"] { --k: var(--c1); }
+.tower i[data-c="2"] { --k: var(--c2); }
+.tower i[data-c="3"] { --k: var(--c3); }
+.tower i[data-c="4"] { --k: var(--c4); }
+.tower i[data-c="5"] { --k: var(--c5); }
+.tower i.silver { background: linear-gradient(135deg, #f8fafc, #c9d2de 50%, #8b97a8); }
+.tower i.gold { background: linear-gradient(135deg, #fff4c2, #f5c542 50%, #b7861b); box-shadow: 0 0 5px rgba(245, 197, 66, 0.5); }
+.tower i.fresh { animation: towerdrop 900ms cubic-bezier(0.5, 0, 0.75, 0) 300ms both; }
+@keyframes towerdrop {
+  from { transform: translateY(-160px); opacity: 0; }
+  20% { opacity: 1; }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) { .tower i.fresh { animation: none; } }
+.tower.topped { border-bottom-color: #f5c542; }
+.tower-label { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); }
+
+.mapsheet { max-height: calc(100dvh - 24px); overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+#qmap-tower { margin: 8px 0 12px; }
+#qmap-tower .tower { --t: 18px; }
+.maplist { display: grid; gap: 6px; margin-bottom: 8px; }
+.maprow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: rgba(128, 128, 128, 0.1);
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 7px 10px;
+}
+.maprow > b {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 900;
+}
+.maprow.boss > b { background: var(--c0); }
+.maprow.current { border-color: var(--c2); }
+.maprow:disabled { opacity: 0.45; }
+.maprow:disabled > b { background: rgba(128, 128, 128, 0.4); }
+.mapname { flex: 1; min-width: 0; font-weight: 800; font-size: 14px; }
+.mapname small { display: block; font-weight: 600; font-size: 11px; color: var(--muted); }
+.mapstars { flex: none; font-size: 13px; color: #f5c542; letter-spacing: 1px; }

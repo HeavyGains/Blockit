@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=65">
-  <link rel="stylesheet" href="css/styles.css?v=65">
+  <link rel="stylesheet" href="css/style.css?v=66">
+  <link rel="stylesheet" href="css/styles.css?v=66">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -53,10 +53,12 @@
       <h2>No moves left</h2>
       <p class="final"><span id="final">0</span></p>
       <p id="qstars" class="qstars" hidden></p>
+      <div id="qtower" class="qtower" hidden></div>
       <p id="newbest" class="newbest" hidden>New best!</p>
       <p class="hint">None of your pieces fit on the board.</p>
       <button id="again" class="primary-btn" type="button">Play again</button>
       <button id="over-alt" class="text-btn" type="button" hidden>Play Classic</button>
+      <button id="over-map" class="text-btn" type="button" hidden>🗺️ Quest map</button>
     </div>
   </div>
 
@@ -92,11 +94,21 @@
     </div>
   </div>
 
+  <div id="qmap" class="overlay" hidden>
+    <div class="sheet mapsheet">
+      <h2>Quest map</h2>
+      <p id="qmap-head" class="levels-head"></p>
+      <div id="qmap-tower"></div>
+      <div id="qmap-list"></div>
+      <button id="qmap-close" class="text-btn" type="button">Close</button>
+    </div>
+  </div>
   <div id="modes" class="overlay" hidden>
     <div class="sheet">
       <h2>Game</h2>
       <div id="modelist" class="modelist"></div>
       <div id="levels" class="levels" hidden></div>
+      <button id="qmap-open" class="text-btn" type="button">🗺️ Quest map</button>
       <button id="specials" class="toggle-btn" type="button" aria-pressed="false">
         <span>Special blocks 💣 🪨 ⭐</span><b>Off</b>
       </button>
@@ -117,7 +129,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=65"></script>
+  <script type="module" src="js/app.js?v=66"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>

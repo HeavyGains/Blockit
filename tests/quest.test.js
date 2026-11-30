@@ -145,3 +145,32 @@ test('a simple greedy player can win every chapter 1 level', () => {
     assert.ok(wins >= 2, `${level.id} won ${wins}/20`);
   }
 });
+
+import { buildTower, betterPiece, tierFor, TOWER_WIDTH } from '../js/quest.js';
+
+test('best piece: more lines, then more points', () => {
+  assert.ok(betterPiece(null, { lines: 0, gained: 3 }));
+  assert.ok(betterPiece({ lines: 1, gained: 90 }, { lines: 2, gained: 10 }));
+  assert.ok(!betterPiece({ lines: 2, gained: 90 }, { lines: 1, gained: 500 }));
+  assert.ok(betterPiece({ lines: 1, gained: 90 }, { lines: 1, gained: 91 }));
+  assert.equal(tierFor(3), 'gold');
+  assert.equal(tierFor(2), 'silver');
+  assert.equal(tierFor(1), 'plain');
+});
+
+test('tower pieces stack without overlapping and stay in the well', () => {
+  const ids = ['bar4h', 'sq2', 't1', 'l1', 'bar3v', 'z1', 'j2', 'sq3', 'corner1', 'bar5h'];
+  const { cells, height } = buildTower(ids.map(id => ({ id })));
+  const seen = new Set();
+  for (const { r, c } of cells) {
+    assert.ok(c >= 0 && c < TOWER_WIDTH && r >= 0 && r < height);
+    assert.ok(!seen.has(`${r},${c}`), `overlap at ${r},${c}`);
+    seen.add(`${r},${c}`);
+  }
+  // A flat bar lands on the ground; the square goes beside it, not on top.
+  const first = buildTower([{ id: 'bar4h' }, { id: 'sq2' }]);
+  assert.ok(first.cells.every(({ r }) => r <= 1));
+  assert.equal(first.height, 2);
+  assert.deepEqual(buildTower([]), { cells: [], height: 0 });
+  assert.equal(buildTower([{ id: 'nope' }]).cells.length, 0);
+});
