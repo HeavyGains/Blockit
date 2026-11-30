@@ -40,17 +40,17 @@ function buzz(pattern, taps = 1, gap = 70) {
 // Android durations are long enough to feel as a firm thump on most phones;
 // very short buzzes (under ~20ms) barely move some motors.
 export const haptic = {
-  pick: () => buzz(30),
+  pick: () => buzz(22),
   // A light thump each time a dragged piece moves onto a new spot it fits.
-  snap: () => buzz(22),
-  place: () => buzz(50),
+  snap: () => buzz(16),
+  place: () => buzz(38),
   // A rolling run of taps: 5 for one line, 2 more per extra line (up to 9).
   clear: n => {
     const taps = Math.min(5 + (n - 1) * 2, 9);
-    buzz(Array.from({ length: taps * 2 - 1 }, (_, i) => (i % 2 ? 35 : 40)), taps, 50);
+    buzz(Array.from({ length: taps * 2 - 1 }, (_, i) => (i % 2 ? 35 : 30)), taps, 50);
   },
-  combo: () => buzz([45, 40, 45, 40, 70], 3, 60),
-  boom: () => buzz([120, 50, 200], 4, 55),
-  fanfare: () => buzz([50, 60, 50, 60, 100], 3, 90),
-  gameOver: () => buzz([100, 90, 200], 2, 160),
+  combo: () => buzz([35, 40, 35, 40, 55], 3, 60),
+  boom: () => buzz([90, 50, 150], 4, 55),
+  fanfare: () => buzz([40, 60, 40, 60, 80], 3, 90),
+  gameOver: () => buzz([80, 90, 150], 2, 160),
 };
