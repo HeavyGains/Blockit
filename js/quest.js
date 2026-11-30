@@ -217,7 +217,7 @@ export const CHAPTERS = [
         ],
       },
       {
-        id: '1-7', name: 'Gem vault', sets: 12, goals: [{ type: 'gems', n: 6 }, { type: 'stones', n: 2 }],
+        id: '1-7', name: 'Gem vault', sets: 13, goals: [{ type: 'gems', n: 6 }, { type: 'stones', n: 2 }],
         board: [
           'G....33.',
           '.0...33.',

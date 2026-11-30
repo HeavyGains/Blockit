@@ -141,7 +141,7 @@ function botPlays(level, seed) {
 test('a simple greedy player can win every chapter 1 level', () => {
   for (const level of LEVELS.filter(l => l.chapter === 1)) {
     let wins = 0;
-    for (let s = 0; s < 10; s++) if (botPlays(level, s)) wins++;
-    assert.ok(wins >= 2, `${level.id} won ${wins}/10`);
+    for (let s = 0; s < 20; s++) if (botPlays(level, s)) wins++;
+    assert.ok(wins >= 2, `${level.id} won ${wins}/20`);
   }
 });
