@@ -1221,3 +1221,4 @@ body.questing main { gap: 12px; }
   .machine.fin.on, .machine.fin.on * { animation: none !important; }
   #finale.lit .finale-flash { animation: none; }
 }
+.machine-wrap.replay { cursor: pointer; }

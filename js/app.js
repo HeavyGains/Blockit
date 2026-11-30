@@ -1378,7 +1378,14 @@ function openMap(chId = null) {
     chapterChips(ch.id, id => openMap(id)),
     `${ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`,
   );
-  document.getElementById('qmap-tower').replaceChildren(machineEl(ch));
+  const big = machineEl(ch);
+  // A finished machine: tap it to watch the finale again.
+  if (ch.levels.every(l => questProgress().stars[l.id] > 0)) {
+    big.classList.add('replay');
+    big.querySelector('.machine-label').textContent += ' Tap to watch again.';
+    big.addEventListener('click', () => { mapEl.hidden = true; showFinale(ch, null, () => openMap(ch.id)); });
+  }
+  document.getElementById('qmap-tower').replaceChildren(big);
   document.getElementById('qmap-list').replaceChildren(list);
   mapEl.hidden = false;
 }
