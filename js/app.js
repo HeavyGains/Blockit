@@ -6,23 +6,24 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=69';
+} from './logic.js?v=70';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=69';
+} from './hex.js?v=70';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=69';
-import { MACHINES } from './machines.js?v=69';
+} from './quest.js?v=70';
+import { MACHINES } from './machines.js?v=70';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, setLevelStore,
-} from './chapters.js?v=69';
-import { online, queueScore, fetchBoard } from './online.js?v=69';
-import { sfx, unlock, setSoundOn } from './sound.js?v=69';
-import { haptic, setHapticsOn } from './haptics.js?v=69';
+} from './chapters.js?v=70';
+import { online, queueScore, fetchBoard } from './online.js?v=70';
+import { sfx, unlock, setSoundOn } from './sound.js?v=70';
+import { startMagic } from './finale.js?v=70';
+import { haptic, setHapticsOn } from './haptics.js?v=70';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1531,9 +1532,12 @@ function finishLevel(level, won) {
 
 // ---------- Machine finale ----------
 // When the last part goes in: the machine fills the screen, the last part
-// drops in, then a flash, confetti, and the machine powers on with its own
-// flourish (the sleigh flies off and back, the factory revs up).
+// drops in, then a flash and the machine powers on. js/finale.js puts on the
+// show: fireworks, shooting stars, stardust, and the machine's own flourish
+// (the sleigh loops the whole screen dropping presents, the factory
+// fountains blocks). It keeps going gently until Continue.
 const finaleEl = document.getElementById('finale');
+let stopMagic = null;
 function showFinale(ch, freshId, then) {
   const m = MACHINES[ch.machine];
   const wrap = machineEl(ch, freshId);
@@ -1541,35 +1545,38 @@ function showFinale(ch, freshId, then) {
   const svg = wrap.querySelector('svg');
   svg.classList.remove('on');
   svg.classList.add('fin', `fin-${ch.machine}`);
+  const rays = document.createElement('div');
+  rays.className = 'rays';
+  wrap.prepend(rays);
   document.getElementById('finale-stage').replaceChildren(wrap);
-  document.getElementById('finale-title').textContent = `${m.name} complete!`;
+  // The title drops in letter by letter.
+  const title = document.getElementById('finale-title');
+  title.replaceChildren(...[...`${m.name} complete!`].map((letter, i) => {
+    const s = document.createElement('span');
+    s.textContent = letter;
+    s.style.setProperty('--i', i);
+    return s;
+  }));
   document.getElementById('finale-sub').textContent = m.running;
+  finaleEl.dataset.m = ch.machine;
   finaleEl.classList.remove('lit');
   finaleEl.hidden = false;
-  const confetti = document.getElementById('confetti');
-  confetti.replaceChildren();
-  setTimeout(() => {
+  if (stopMagic) stopMagic();
+  stopMagic = null;
+  const timer = setTimeout(() => {
     svg.classList.add('on');
     finaleEl.classList.add('lit');
     sfx.fanfare();
     haptic.fanfare();
     if (calm()) return;
-    // Confetti in the block colors: little squares tumbling down.
-    for (let i = 0; i < 60; i++) {
-      const bit = document.createElement('i');
-      bit.style.setProperty('--x', `${Math.random() * 100}%`);
-      bit.style.setProperty('--d', `${Math.random() * 0.9}s`);
-      bit.style.setProperty('--t', `${2.2 + Math.random() * 1.6}s`);
-      bit.style.setProperty('--r', `${Math.random() * 720 - 360}deg`);
-      bit.style.setProperty('--drift', `${Math.random() * 80 - 40}px`);
-      bit.style.background = `var(--c${i % 6})`;
-      confetti.append(bit);
-    }
+    stopMagic = startMagic(finaleEl, svg, ch.machine);
     setTimeout(() => sfx.fanfare(), 900);
   }, calm() ? 100 : 1300);
   document.getElementById('finale-go').onclick = () => {
+    clearTimeout(timer);
+    if (stopMagic) stopMagic();
+    stopMagic = null;
     finaleEl.hidden = true;
-    confetti.replaceChildren();
     then();
   };
 }

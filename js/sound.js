@@ -94,6 +94,26 @@ function tone(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.3, to = null } 
   osc.stop(t + dur + 0.02);
 }
 
+// A burst of filtered noise (bells, crackle, thumps).
+function noise({ at = 0, dur = 0.1, freq = 2000, q = 1, vol = 0.2, wet = 0.3 } = {}) {
+  const t = ctx.currentTime + at;
+  const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = freq;
+  bp.Q.value = q;
+  const g = ctx.createGain();
+  g.gain.value = vol;
+  src.connect(bp).connect(g);
+  out(g, wet);
+  src.start(t);
+}
+
 // The bomb gets its own chain: soft distortion adds overtones so the low end
 // still comes through on small phone speakers, and a compressor makes it loud
 // without clipping.
@@ -228,5 +248,33 @@ export const sfx = {
     if (!ready()) return;
     [392, 349.23, 311.13, 261.63].forEach((f, i) =>
       tone(f, { at: i * 0.22, dur: i === 3 ? 0.7 : 0.22, type: 'triangle', vol: 0.25, to: i === 3 ? 196 : null }));
+  },
+
+  // A firework going off: a soft thump and a short crackle.
+  pop() {
+    if (!ready()) return;
+    noise({ dur: 0.35, freq: 700, q: 0.7, vol: 0.35, wet: 0.5 });
+    for (let i = 0; i < 6; i++) noise({ at: 0.25 + Math.random() * 0.5, dur: 0.03, freq: 4000, q: 1, vol: 0.12, wet: 0.3 });
+  },
+
+  // Sleigh bells and the first line of Jingle Bells on a music box.
+  jingle() {
+    if (!ready()) return;
+    const E = 659.25, G = 783.99, C = 523.25, D = 587.33;
+    const tune = [[E, 0], [E, 1], [E, 2], [E, 4], [E, 5], [E, 6], [E, 8], [G, 9], [C, 10], [D, 11], [E, 12]];
+    tune.forEach(([f, b], i) => mallet(f * 2, { at: b * 0.17, dur: i === tune.length - 1 ? 1.2 : 0.4, vol: 0.2, wet: 0.5 }));
+    for (let i = 0; i < 16; i++) noise({ at: i * 0.17 + (i % 2) * 0.05, dur: 0.06, freq: 7000, q: 3, vol: 0.08, wet: 0.4 });
+  },
+
+  // A magic glissando: chimes running up the scale.
+  sparkle() {
+    if (!ready()) return;
+    SCALE.forEach((f, i) => tone(f * (i > 6 ? 1 : 2), { at: i * 0.045, dur: 0.5, type: 'sine', vol: 0.09 }));
+  },
+
+  // A tiny bell, when a present lands.
+  chime() {
+    if (!ready()) return;
+    tone(SCALE[5 + Math.floor(Math.random() * 5)] * 2, { dur: 0.3, type: 'sine', vol: 0.06 });
   },
 };

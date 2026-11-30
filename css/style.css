@@ -1169,46 +1169,73 @@ body.questing main { gap: 12px; }
 .chapterchips .chip:disabled { opacity: 0.45; }
 #qmap-head { display: grid; gap: 4px; }
 
-/* ---------- Machine finale ---------- */
+/* ---------- Machine finale (js/finale.js draws the fireworks) ---------- */
 
-#finale { background: radial-gradient(circle at 50% 40%, rgba(40, 52, 82, 0.96), rgba(6, 9, 16, 0.97)); overflow: hidden; }
+#finale { background: radial-gradient(ellipse at 50% 30%, #1b2550, #0a0f24 55%, #03050c); overflow: hidden; }
 .finale-box { position: relative; z-index: 2; width: min(440px, calc(100vw - 24px)); display: grid; justify-items: center; gap: 10px; text-align: center; color: #f2f4f8; }
-.finale-kicker { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: #f5c542; opacity: 0; transition: opacity 400ms; }
+.finale-kicker { margin: 0; font-size: 12px; font-weight: 900; letter-spacing: 0.3em; text-transform: uppercase; color: #f5c542; opacity: 0; transition: opacity 400ms, letter-spacing 1.2s; }
 #finale-stage { width: 100%; }
-#finale-stage .machine { max-width: 100%; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
-#finale-title { margin: 4px 0 0; font-size: 28px; font-weight: 900; opacity: 0; transform: scale(0.6); }
-#finale-sub { margin: 0; color: #c9d2e3; opacity: 0; }
+#finale-stage .machine-wrap { position: relative; }
+#finale-stage .machine { position: relative; max-width: 100%; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+#finale-title { margin: 4px 0 0; font-size: clamp(20px, 6.4vw, 30px); font-weight: 900; min-height: 1.2em; white-space: nowrap; }
+#finale-title span {
+  display: inline-block; white-space: pre; opacity: 0;
+  background: linear-gradient(100deg, #f5c542 20%, #fffbe6 40%, #f5c542 60%) 0 0 / 300% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 10px rgba(245, 197, 66, 0.55));
+}
+#finale-sub { margin: 0; color: #c9d2e3; opacity: 0; transition: opacity 600ms 1s; }
 #finale-go { width: auto; padding: 12px 36px; opacity: 0; pointer-events: none; }
-#finale.lit .finale-kicker, #finale.lit #finale-sub { opacity: 1; }
-#finale.lit #finale-title { animation: finale-pop 600ms cubic-bezier(0.3, 1.6, 0.5, 1) forwards; }
-#finale.lit #finale-go { opacity: 1; pointer-events: auto; transition: opacity 400ms 1.4s; }
-@keyframes finale-pop { to { opacity: 1; transform: none; } }
+#finale.lit .finale-kicker { opacity: 1; letter-spacing: 0.12em; }
+#finale.lit #finale-sub { opacity: 1; }
+#finale.lit #finale-title span {
+  animation: finale-letter 700ms cubic-bezier(0.3, 1.7, 0.5, 1) calc(var(--i) * 45ms) forwards,
+    finale-shine 2.4s linear calc(1s + var(--i) * 45ms) infinite;
+}
+#finale.lit #finale-go { opacity: 1; pointer-events: auto; transition: opacity 400ms 2.2s; }
+@keyframes finale-letter { from { opacity: 0; transform: translateY(-40px) scale(2) rotate(-20deg); } to { opacity: 1; transform: none; } }
+@keyframes finale-shine { from { background-position: 100% 0; } to { background-position: -50% 0; } }
 
-/* The flash as it powers on, and a jolt. */
-.finale-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 3; }
-#finale.lit .finale-flash { animation: finale-flash 700ms ease-out; }
-@keyframes finale-flash { 0% { opacity: 0; } 12% { opacity: 0.85; } 100% { opacity: 0; } }
+/* A white flash, then light rays turning behind the machine. */
+.finale-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5; }
+#finale.lit .finale-flash { animation: finale-flash 900ms ease-out; }
+@keyframes finale-flash { 0% { opacity: 0; } 10% { opacity: 0.95; } 100% { opacity: 0; } }
+.rays {
+  position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 220, 120, 0.16) 0 7deg, transparent 7deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 4%, transparent 32%); mask: radial-gradient(circle, #000 4%, transparent 32%);
+  opacity: 0; transform: scale(0.3); pointer-events: none;
+}
+#finale.lit .rays { animation: rays-in 1s ease-out forwards, rays-spin 24s linear infinite; }
+@keyframes rays-in { to { opacity: 1; } }
+@keyframes rays-spin { from { rotate: 0deg; } to { rotate: 360deg; } }
+#finale.lit .rays { transform: none; transition: transform 1s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .machine.fin.on { animation: finale-jolt 500ms ease-out, finale-glow 2.4s ease-in-out 500ms infinite alternate; }
-@keyframes finale-jolt { 0% { transform: scale(1); } 30% { transform: scale(1.06) rotate(-1deg); } 60% { transform: scale(0.98) rotate(1deg); } 100% { transform: none; } }
-@keyframes finale-glow { from { box-shadow: 0 0 0 rgba(245, 197, 66, 0); } to { box-shadow: 0 0 34px rgba(245, 197, 66, 0.55); } }
+@keyframes finale-jolt { 0% { transform: scale(1); } 30% { transform: scale(1.08) rotate(-1.5deg); } 60% { transform: scale(0.97) rotate(1deg); } 100% { transform: none; } }
+@keyframes finale-glow { from { box-shadow: 0 0 10px rgba(245, 197, 66, 0.2); } to { box-shadow: 0 0 50px rgba(245, 197, 66, 0.75); } }
 
-.confetti { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
-.confetti i {
-  position: absolute; top: -20px; left: var(--x); width: 10px; height: 10px; border-radius: 2px;
-  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
-  animation: finale-fall var(--t) cubic-bezier(0.3, 0.1, 0.6, 1) var(--d) forwards;
-}
-.confetti i:nth-child(3n) { width: 14px; }
-@keyframes finale-fall { to { transform: translate(var(--drift), 110vh) rotate(var(--r)); } }
+/* Northern lights over the sleigh's finale. */
+.aurora { position: absolute; inset: 0 0 45% 0; pointer-events: none; opacity: 0; transition: opacity 2s 0.5s; filter: blur(28px); }
+#finale[data-m="sleigh"].lit .aurora { opacity: 0.8; }
+.aurora i { position: absolute; left: -30%; width: 160%; height: 34%; border-radius: 50%; mix-blend-mode: screen; animation: aurora 9s ease-in-out infinite alternate; }
+.aurora i:nth-child(1) { top: 6%; background: linear-gradient(90deg, transparent, #22d3a0, #4ade80, transparent); }
+.aurora i:nth-child(2) { top: 22%; background: linear-gradient(90deg, transparent, #8b5cf6, #22d3ee, transparent); animation-duration: 12s; animation-delay: -4s; }
+.aurora i:nth-child(3) { top: 38%; background: linear-gradient(90deg, transparent, #34d399, #f472b6, transparent); animation-duration: 15s; animation-delay: -7s; opacity: 0.7; }
+@keyframes aurora { 0% { transform: translateX(-12%) skewY(-6deg) scaleY(0.7); } 50% { transform: translateX(8%) skewY(4deg) scaleY(1.2); } 100% { transform: translateX(14%) skewY(-3deg) scaleY(0.8); } }
 
-/* Sleigh: flies off the right edge, comes back from the left, then bobs. */
-.machine.fin-sleigh.on .fly { animation: m-flyaway 3s ease-in-out, m-fly 2.6s ease-in-out 3s infinite; }
-@keyframes m-flyaway {
-  0% { transform: translate(0, 0) rotate(-2deg); }
-  44% { transform: translate(340px, -80px) rotate(-14deg); }
-  45% { transform: translate(-340px, -40px) rotate(-10deg); }
-  100% { transform: translate(0, 0) rotate(-2deg); }
+/* The effects layer: canvases for sparks and falling things, and the flying sleigh. */
+.magic { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.magic canvas { position: absolute; inset: 0; }
+.machine.flyer { position: absolute; left: 0; top: 0; max-width: none; margin: 0; background: none; border-radius: 0; box-shadow: none; overflow: visible; filter: drop-shadow(0 0 12px rgba(255, 215, 110, 0.7)); }
+.machine.away .fly { opacity: 0; transition: none; }
+.machine.fin .fly { transition: opacity 0.2s; }
+.hohoho {
+  position: absolute; transform: translate(-50%, -50%); font-size: 34px; font-weight: 900; color: #fff;
+  text-shadow: 0 0 12px #ef4444, 0 0 24px #f5c542; white-space: nowrap; animation: hohoho 2.2s ease-out forwards;
 }
+@keyframes hohoho { 0% { opacity: 0; scale: 0.3; } 15% { opacity: 1; scale: 1.25; } 30% { scale: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 -40px; } }
+
+/* Sleigh in the picture: a happy bob once it's back. */
 .machine.fin-sleigh.on .sparkle { animation: m-blink 0.3s steps(2) infinite; }
 
 /* Factory: revs up fast for a few seconds, then settles. */
@@ -1219,6 +1246,7 @@ body.questing main { gap: 12px; }
 
 @media (prefers-reduced-motion: reduce) {
   .machine.fin.on, .machine.fin.on * { animation: none !important; }
-  #finale.lit .finale-flash { animation: none; }
+  #finale.lit .finale-flash, #finale.lit .rays, .aurora i { animation: none; }
+  #finale.lit #finale-title span { animation: none; opacity: 1; }
 }
 .machine-wrap.replay { cursor: pointer; }
