@@ -6,19 +6,19 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=65';
+} from './logic.js?v=66';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=65';
+} from './hex.js?v=66';
 import {
   LEVELS, CHAPTERS, levelById, levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
-  goalLabel, allGoalsDone, starsFor, questStatus,
-} from './quest.js?v=65';
-import { online, queueScore, fetchBoard } from './online.js?v=65';
-import { sfx, unlock, setSoundOn } from './sound.js?v=65';
-import { haptic, setHapticsOn } from './haptics.js?v=65';
+  goalLabel, allGoalsDone, starsFor, questStatus, betterPiece, tierFor, buildTower, TOWER_WIDTH,
+} from './quest.js?v=66';
+import { online, queueScore, fetchBoard } from './online.js?v=66';
+import { sfx, unlock, setSoundOn } from './sound.js?v=66';
+import { haptic, setHapticsOn } from './haptics.js?v=66';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -625,7 +625,7 @@ trayEl.addEventListener('pointercancel', e => endDrag(e, false));
 // ---------- Turn ----------
 
 function placePiece(index, piece, row, col) {
-  if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board) };
+  if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board), piece: { id: piece.id, color: piece.color } };
   board = G.place(board, piece, row, col, piece.color);
   tray[index] = null;
   const lines = G.fullLines(board);
@@ -1169,6 +1169,8 @@ function showOver() {
   document.getElementById('final').textContent = score.score.toLocaleString();
   document.getElementById('newbest').hidden = !newBest;
   questStarsEl.hidden = true;
+  questTowerEl.hidden = true;
+  document.getElementById('over-map').hidden = true;
   if (quest() && questEnd) { showQuestOver(); return; }
   const title = overEl.querySelector('h2');
   const hint = overEl.querySelector('.hint');
@@ -1311,12 +1313,94 @@ overAltBtn.addEventListener('click', () => {
 // Each player's Quest: stars per level (best kept) and the level to play next.
 
 const questStarsEl = document.getElementById('qstars');
+const questTowerEl = document.getElementById('qtower');
+const mapEl = document.getElementById('qmap');
+const chapterOf = id => CHAPTERS.find(ch => ch.levels.some(l => l.id === id)) || CHAPTERS[0];
+
+// A chapter's tower: the best piece of each won level, stacked in level order.
+// fresh: a level id whose piece drops in with an animation.
+function towerEl(ch, fresh = null) {
+  const p = questProgress();
+  const won = ch.levels.filter(l => p.pieces[l.id]);
+  const { cells: blocks, height } = buildTower(won.map(l => p.pieces[l.id]));
+  const rows = Math.max(height, 4);
+  const el = document.createElement('div');
+  el.className = 'tower';
+  el.style.setProperty('--tw', TOWER_WIDTH);
+  el.style.setProperty('--th', rows);
+  if (won.length === ch.levels.length) el.classList.add('topped');
+  for (const { r, c, i } of blocks) {
+    const level = won[i];
+    const b = document.createElement('i');
+    b.className = tierFor(p.stars[level.id] || 1);
+    b.dataset.c = p.pieces[level.id].color;
+    b.style.gridRow = String(rows - r);
+    b.style.gridColumn = String(c + 1);
+    if (level.id === fresh) b.classList.add('fresh');
+    el.append(b);
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'tower-wrap';
+  const label = document.createElement('p');
+  label.className = 'tower-label';
+  label.textContent = won.length === ch.levels.length
+    ? `${ch.name} tower topped!`
+    : `${ch.name} tower: ${won.length} of ${ch.levels.length} pieces`;
+  wrap.append(el, label);
+  return wrap;
+}
+
+// The Quest map: the tower, then every level with its goals and stars.
+// Tap an open level to play it.
+function openMap() {
+  const ch = CHAPTERS[0];
+  const p = questProgress();
+  const list = document.createElement('div');
+  list.className = 'maplist';
+  for (const l of ch.levels) {
+    const open = levelOpen(l.id);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'maprow';
+    if (quest() && qs && qs.id === l.id && !questEnd) b.classList.add('current');
+    if (l.id.endsWith('-10')) b.classList.add('boss');
+    b.disabled = !open;
+    const st = p.stars[l.id] || 0;
+    b.innerHTML = `<b>${l.id.split('-')[1]}</b><span class="mapname">${l.name}<small>${l.goals.map(goalLabel).join(' + ')} · ${l.sets} sets</small></span>`
+      + `<span class="mapstars">${open ? starText(st) : '🔒'}</span>`;
+    b.addEventListener('click', () => playLevel(l.id));
+    list.append(b);
+  }
+  document.getElementById('qmap-head').textContent = `${ch.name} · ★ ${totalStars()} of ${ch.levels.length * 3}`;
+  document.getElementById('qmap-tower').replaceChildren(towerEl(ch));
+  document.getElementById('qmap-list').replaceChildren(list);
+  mapEl.hidden = false;
+}
+
+// Switch to Quest (if needed) and start this level fresh.
+function playLevel(id) {
+  mapEl.hidden = true;
+  modesEl.hidden = true;
+  overEl.hidden = true;
+  saveQuestProgress({ ...questProgress(), at: id });
+  if (!quest()) {
+    mode = 'quest';
+    store.set('blockit.mode', mode);
+    bests = store.get(bestKey(), {});
+  }
+  newGame();
+}
+document.getElementById('qmap-close').addEventListener('click', () => { mapEl.hidden = true; });
+mapEl.addEventListener('click', e => { if (e.target === mapEl) mapEl.hidden = true; });
+document.getElementById('qmap-open').addEventListener('click', () => { modesEl.hidden = true; openMap(); });
+document.getElementById('over-map').addEventListener('click', () => { overEl.hidden = true; openMap(); });
 const levelsEl = document.getElementById('levels');
 const questKey = () => `blockit.quest.${player}`;
 function questProgress() {
   const p = store.get(questKey(), null);
   return {
     stars: p && typeof p.stars === 'object' && p.stars ? p.stars : {},
+    pieces: p && typeof p.pieces === 'object' && p.pieces ? p.pieces : {},
     at: p && levelById(p.at) ? p.at : LEVELS[0].id,
   };
 }
@@ -1374,6 +1458,9 @@ function afterQuestTurn() {
     wiped,
   });
   qs = { ...qs, progress: { ...progress, score: score.score } };
+  // The best piece so far: the one behind the biggest clear. It goes on the tower.
+  const turn = { lines: score.lines || 0, gained: score.gained || 0 };
+  if (turnStart && betterPiece(qs.best, turn)) qs = { ...qs, best: { ...turnStart.piece, ...turn } };
   turnStart = null;
   if (trayEmpty(tray) && !allGoalsDone(level, qs.progress) && qs.setsLeft > 0) {
     qs = { ...qs, setsLeft: qs.setsLeft - 1 };
@@ -1390,6 +1477,10 @@ function finishLevel(level, won) {
   const p = questProgress();
   const stars = won ? starsFor(level, qs.setsLeft) : 0;
   if (won) {
+    // The tower keeps the piece from your best win of each level.
+    if (qs.best && (stars >= (p.stars[level.id] || 0) || !p.pieces[level.id])) {
+      p.pieces[level.id] = { id: qs.best.id, color: qs.best.color };
+    }
     p.stars[level.id] = Math.max(p.stars[level.id] || 0, stars);
     const next = LEVELS[LEVELS.findIndex(l => l.id === level.id) + 1];
     if (next) p.at = next.id;
@@ -1411,6 +1502,8 @@ function showQuestOver() {
   document.getElementById('newbest').hidden = true;
   questStarsEl.hidden = !questEnd.won;
   questStarsEl.textContent = starText(questEnd.stars);
+  questTowerEl.hidden = !questEnd.won;
+  if (questEnd.won) questTowerEl.replaceChildren(towerEl(chapterOf(level.id), level.id));
   if (questEnd.won) {
     title.textContent = `Level ${level.id} clear!`;
     const left = qs.setsLeft;
@@ -1429,6 +1522,7 @@ function showQuestOver() {
     againBtn.textContent = 'Try again';
     overAltBtn.hidden = true;
   }
+  document.getElementById('over-map').hidden = false;
   overEl.hidden = false;
 }
 
@@ -1468,6 +1562,7 @@ function drawLevels() {
   about.className = 'levels-about';
   about.textContent = lv ? `${lv.name}: ${lv.goals.map(goalLabel).join(' + ')} in ${lv.sets} sets` : '';
   levelsEl.replaceChildren(head, grid, about);
+  levelsEl.append(document.getElementById('qmap-open'));
 }
 
 // ---------- Mode menu ----------
