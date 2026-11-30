@@ -781,6 +781,20 @@ html[data-style] .pop.boom small { color: #ff6d00; text-shadow: 0 1px 0 rgba(0, 
 /* ---------- Line clear: ripple, shards, combo cheer ---------- */
 
 /* Shards each cleared block throws off (color = the block's --k). */
+/* Seam glow: the edges of a just-placed piece light up, then fade. */
+.seams { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; overflow: visible;
+  animation: seams 750ms ease-out forwards; }
+.seams path { fill: none; stroke-linejoin: round; }
+.seams .halo { stroke: var(--sg, #fff); stroke-width: 5; filter: drop-shadow(0 0 4px var(--sg, #fff)) drop-shadow(0 0 8px var(--sg, #fff)); }
+.seams .core { stroke: #fff; stroke-width: 1.5; opacity: 0.9; }
+@keyframes seams {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  45% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .seams { animation-duration: 400ms; } }
+
 .shards { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; }
 .shards i {
   position: absolute;

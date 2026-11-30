@@ -6,15 +6,15 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=63';
+} from './logic.js?v=64';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=63';
-import { online, queueScore, fetchBoard } from './online.js?v=63';
-import { sfx, unlock, setSoundOn } from './sound.js?v=63';
-import { haptic, setHapticsOn } from './haptics.js?v=63';
+} from './hex.js?v=64';
+import { online, queueScore, fetchBoard } from './online.js?v=64';
+import { sfx, unlock, setSoundOn } from './sound.js?v=64';
+import { haptic, setHapticsOn } from './haptics.js?v=64';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -615,6 +615,7 @@ function placePiece(index, piece, row, col) {
   tray[index] = null;
   const lines = G.fullLines(board);
   drawBoard();
+  seamGlow(piece, row, col);
   sfx.place();
   haptic.place();
   const flip = gravity() && piece.special?.s === 'flip';
@@ -639,6 +640,40 @@ function placePiece(index, piece, row, col) {
     saveBest();
     afterTurn();
   }
+}
+
+// A placed piece's seams light up: every block's edge glows in the piece's
+// color with a bright core, then fades. Drawn as one SVG over the board so it
+// looks the same in every style and on square or hex cells.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const SEAM_MS = 750;
+function seamGlow(piece, row, col) {
+  boardEl.querySelectorAll('.seams').forEach(el => el.remove());
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.classList.add('seams');
+  svg.setAttribute('width', boardEl.offsetWidth);
+  svg.setAttribute('height', boardEl.offsetHeight);
+  svg.style.setProperty('--sg', `var(--c${piece.color})`);
+  let d = '';
+  for (const [r, c] of G.spots(piece, row, col)) {
+    const el = cells[r * side() + c];
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+    if (hex()) {
+      d += `M${x + w / 2},${y}L${x + w},${y + h / 4}L${x + w},${y + h * 3 / 4}L${x + w / 2},${y + h}L${x},${y + h * 3 / 4}L${x},${y + h / 4}Z`;
+    } else {
+      const i = 2, k = 4; // the visible square: 2px in, 4px corners
+      const l = x + i, t = y + i, rr = x + w - i, b = y + h - i;
+      d += `M${l + k},${t}H${rr - k}Q${rr},${t} ${rr},${t + k}V${b - k}Q${rr},${b} ${rr - k},${b}H${l + k}Q${l},${b} ${l},${b - k}V${t + k}Q${l},${t} ${l + k},${t}Z`;
+    }
+  }
+  for (const cls of ['halo', 'core']) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', d);
+    path.setAttribute('class', cls);
+    svg.appendChild(path);
+  }
+  boardEl.appendChild(svg);
+  setTimeout(() => svg.remove(), SEAM_MS);
 }
 
 // Middle of a placed piece on the board, in px: where its clear ripples from.
