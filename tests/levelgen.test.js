@@ -49,3 +49,9 @@ test('the bot can win every generated level with its sets', () => {
   }
   assert.ok(targetWinRate(0) > targetWinRate(1));
 });
+
+test('the Christmas tree chapter boss is a real level, not the fallback', () => {
+  const boss = generateLevel({ chapter: 3, n: 6, count: 6 });
+  assert.notEqual(boss.name, 'Warm up');
+  assert.ok(boss.name.startsWith('Boss'));
+});

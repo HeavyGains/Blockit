@@ -6,8 +6,8 @@
 
 import {
   SIZE, PIECES, COLORS, emptyBoard, canPlace, place, fullLines, dealTray, seededRng, fitsAnywhere,
-} from './logic.js?v=72';
-import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=72';
+} from './logic.js?v=73';
+import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=73';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -169,13 +169,14 @@ export const GEN_GOALS = ['score', 'lines', 'gems', 'stones', 'combo'];
 export function generateLevel({ chapter, n, count, goals: types = GEN_GOALS, name = null }) {
   const id = `${chapter}-${n}`;
   const d = levelDifficulty(chapter, n, count);
-  for (let attempt = 0; attempt < 6; attempt++) {
+  // Attempts 6-8 (only if 0-5 all failed) drop the boss's second goal.
+  for (let attempt = 0; attempt < 9; attempt++) {
     const rng = seededRng(`blockit-quest-${id}-${attempt}`);
     // Easier goals each retry, in case the bot couldn't win the first try.
-    const dd = d * (1 - attempt * 0.15);
+    const dd = d * (1 - (attempt % 6) * 0.15);
     const first = types[(n - 1 + chapter) % types.length];
     const kinds = [first];
-    if (n === count && types.length > 1) {
+    if (n === count && types.length > 1 && attempt < 6) {
       kinds.push(pick(rng, types.filter(t => t !== first && !(t === 'gems' && first === 'stones') && !(t === 'stones' && first === 'gems'))));
     }
     const goals = kinds.map(t => makeGoal(t, dd, rng));

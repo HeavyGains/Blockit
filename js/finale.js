@@ -4,7 +4,7 @@
 // fountains blocks). startMagic() returns stop(), called when the player
 // taps Continue. No DOM outside the overlay is touched.
 
-import { sfx } from './sound.js?v=72';
+import { sfx } from './sound.js?v=73';
 
 const FIRE = ['#ffd34d', '#ff4d5e', '#4ade80', '#ffffff', '#60a5fa', '#f472b6', '#c084fc'];
 const GOLD = ['#ffd34d', '#fff3b0', '#ffe27a', '#ffffff'];
@@ -20,11 +20,13 @@ function glow(color) {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
   const g = c.getContext('2d');
+  g.fillStyle = color; // any CSS color in, '#rrggbb' out, so the alpha suffixes below work
+  const hex = /^#[0-9a-f]{6}$/i.test(g.fillStyle) ? g.fillStyle : '#ffd34d';
   const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
   grad.addColorStop(0, '#ffffff');
-  grad.addColorStop(0.18, color);
-  grad.addColorStop(0.45, color + '55');
-  grad.addColorStop(1, color + '00');
+  grad.addColorStop(0.18, hex);
+  grad.addColorStop(0.45, hex + '55');
+  grad.addColorStop(1, hex + '00');
   g.fillStyle = grad;
   g.fillRect(0, 0, 32, 32);
   sprites.set(color, c);
@@ -197,6 +199,79 @@ export function startMagic(overlay, svg, machine) {
     }
   }
 
+  // ---------- The Christmas tree ----------
+  // Drawing coordinates (the machine's viewBox) to the screen.
+  const toScreen = (x, y) => { const m = svg.getScreenCTM(); return { x: m.e + x * m.a, y: m.f + y * m.d }; };
+  const shout = (text, x, y) => {
+    const t = document.createElement('div');
+    t.className = 'hohoho';
+    t.textContent = text;
+    t.style.left = `${x}px`; t.style.top = `${y}px`;
+    layer.append(t);
+    later(2200, () => t.remove());
+  };
+  let spiral = null;
+  const orbs = [];
+  // A ribbon of light winds up the tree to the star; then the star bursts.
+  function treeMagic() {
+    sfx.carol();
+    spiral = { start: performance.now(), dur: 1700 };
+    later(1750, () => {
+      const top = toScreen(160, 34);
+      burst(top.x, top.y, 'star', GOLD);
+      burst(top.x, top.y, 'ring', ['#ffffff', '#fff3b0'], false);
+      rings.push({ x: top.x, y: top.y, r: 10, max: Math.max(W, H) * 0.6, color: '#ffd34d' });
+      sfx.sparkle();
+    });
+    // The ornaments float off the tree, circle the whole screen, and come home.
+    later(2300, () => {
+      const colors = blockColors;
+      [[136, 86, 0], [180, 92, 3], [120, 132, 2], [160, 122, 5], [200, 136, 1], [104, 176, 4], [148, 168, 0], [188, 176, 3], [224, 182, 2]].forEach(([x, y, c], i) => {
+        orbs.push({ home: toScreen(x, y), color: colors[c], phase: (i / 9) * Math.PI * 2, start: performance.now() + i * 60, dur: 4200 });
+      });
+      const t = toScreen(160, 20);
+      shout('Merry Christmas!', t.x, t.y - 30 * S);
+    });
+    // Glitter snow over everything.
+    for (let k = 0; k < 40; k++) later(k * 180, () => {
+      for (let i = 0; i < 3; i++) spark(rnd(0, W), -10, rnd(-0.4, 0.4), rnd(0.6, 1.4), pick(['#ffffff', '#e0f2fe', '#fff3b0']), { max: 260, size: rnd(5, 9) * S, drag: 1, grav: 0.004, glitter: true });
+    });
+  }
+  function spiralStep(now) {
+    const k = Math.min(1, (now - spiral.start) / spiral.dur);
+    // Draw a few points along the helix up to k, so it looks like a ribbon.
+    for (let j = 0; j < 4; j++) {
+      const u = Math.max(0, k - j * 0.01);
+      const y = 192 - 156 * u, w = 66 * (1 - u) + 4;
+      const p = toScreen(160 + Math.sin(u * Math.PI * 8) * w, y);
+      spark(p.x, p.y, rnd(-0.4, 0.4), rnd(-0.4, 0.4), pick(GOLD), { max: rnd(50, 80), size: rnd(8, 12) * S, drag: 0.95, grav: 0.01, glitter: true });
+    }
+    if (k >= 1) spiral = null;
+  }
+  function orbStep(now) {
+    const R = { x: W * 0.4, y: H * 0.36 };
+    for (let i = orbs.length - 1; i >= 0; i--) {
+      const o = orbs[i];
+      const k = (now - o.start) / o.dur;
+      if (k < 0) continue;
+      if (k >= 1) {
+        orbs.splice(i, 1);
+        for (let n = 0; n < 16; n++) { const a = rnd(0, Math.PI * 2), v = rnd(1, 3) * S; spark(o.home.x, o.home.y, Math.cos(a) * v, Math.sin(a) * v, o.color, { max: 40 }); }
+        sfx.chime();
+        continue;
+      }
+      // Out (0-0.2), round the screen (0.2-0.8), back home (0.8-1).
+      const a = o.phase + k * Math.PI * 4;
+      const ring = { x: W / 2 + Math.cos(a) * R.x, y: H * 0.45 + Math.sin(a) * R.y };
+      const mix = k < 0.2 ? ease(k / 0.2) : k > 0.8 ? 1 - ease((k - 0.8) / 0.2) : 1;
+      const x = o.home.x + (ring.x - o.home.x) * mix, y = o.home.y + (ring.y - o.home.y) * mix;
+      const size = (10 + 10 * mix) * S;
+      gx.globalAlpha = 1;
+      gx.drawImage(glow(o.color), x - size * 1.6, y - size * 1.6, size * 3.2, size * 3.2);
+      spark(x, y, rnd(-0.3, 0.3), rnd(-0.3, 0.3), o.color, { max: 30, size: 8 * S, drag: 0.9, grav: 0, glitter: false });
+    }
+  }
+
   // ---------- The show ----------
   // A burst of gold from the machine as it powers on.
   for (let i = 0; i < 140; i++) {
@@ -222,6 +297,7 @@ export function startMagic(overlay, svg, machine) {
   keepGoing();
 
   if (machine === 'sleigh') later(500, startFlight);
+  if (machine === 'tree') later(200, treeMagic);
   if (machine === 'factory') {
     for (let i = 0; i < 16; i++) later(i * 150, () => fountain(6));
     later(5600, () => fountain(40));
@@ -301,6 +377,8 @@ export function startMagic(overlay, svg, machine) {
       sx.restore();
     }
     if (flight) flyStep(now);
+    if (spiral) spiralStep(now);
+    if (orbs.length) orbStep(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
