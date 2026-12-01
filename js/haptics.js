@@ -1,13 +1,20 @@
 // Haptic taps. Android: the Vibration API. iPhone: Safari has no vibration
-// API, but since iOS 18 flipping a hidden "switch" checkbox gives one light
-// system tap. iPhone only allows it right after a touch, so taps fired long
-// after a drop (late chains) may be silent there. One strength only on iPhone;
-// patterns below become a few quick taps.
+// API. From iOS 18 to 26.4, clicking a hidden "switch" checkbox from code gave
+// one light system tap (iosTick below). Apple closed that in iOS 26.5: now a
+// switch only taps when the finger itself taps it. So on newer iPhones the
+// game moves (drag, drop, clears) can't be felt at all; tapHaptics() puts an
+// invisible switch over every button so at least button taps give a tick.
 
 let on = true;
 let label = null;
 
-export function setHapticsOn(value) { on = value; }
+export function setHapticsOn(value) {
+  on = value;
+  document.documentElement.classList.toggle('no-haptics', !value);
+}
+
+const isIPhone = typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
 function iosTick() {
   try {
@@ -27,6 +34,43 @@ function iosTick() {
 }
 
 const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+
+// An invisible label over the button, tied to a hidden switch. The finger's
+// real tap lands on the label, which flips the switch (iPhone ticks) and the
+// click still bubbles up to the button as usual.
+function addTapSwitch(btn) {
+  // A label would swallow a submit button's submit, so form buttons are skipped.
+  if (btn.form || btn.querySelector(':scope > .tap-haptic')) return;
+  const tap = document.createElement('label');
+  tap.className = 'tap-haptic';
+  tap.setAttribute('aria-hidden', 'true');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.setAttribute('switch', '');
+  input.tabIndex = -1;
+  input.addEventListener('click', e => e.stopPropagation());
+  tap.append(input);
+  if (getComputedStyle(btn).position === 'static') btn.style.position = 'relative';
+  btn.append(tap);
+}
+
+export function tapHaptics() {
+  if (!isIPhone || canVibrate) return;
+  const scan = root => root.querySelectorAll('button').forEach(addTapSwitch);
+  scan(document);
+  // Sheets and lists build new buttons, and some buttons rewrite their text.
+  new MutationObserver(list => {
+    for (const m of list) {
+      const own = m.target.closest?.('button');
+      if (own) addTapSwitch(own);
+      for (const n of m.addedNodes) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches('button')) addTapSwitch(n);
+        scan(n);
+      }
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+}
 
 // pattern: Android vibrate pattern (ms on, off, on...). taps: iPhone tap count.
 function buzz(pattern, taps = 1, gap = 70) {
