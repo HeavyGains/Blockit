@@ -20,7 +20,7 @@
 import {
   SIZE, emptyBoard, canPlace, place, fullLines, resolveClear, scorePlacement,
   newScore, boardEmpty, specialOf, pieceSize,
-} from './logic.js?v=72';
+} from './logic.js?v=73';
 
 export const GOAL_TYPES = ['score', 'lines', 'gems', 'stones', 'combo', 'wipe'];
 export const GEM_COLOR = 3;   // color index gem blocks are drawn with

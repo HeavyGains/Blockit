@@ -32,6 +32,9 @@ test('the sleigh chapter is open in the Christmas season', () => {
   assert.ok(inSeason(sleigh, new Date(2027, 0, 5)));
   assert.ok(!inSeason(sleigh, new Date(2027, 5, 1)));
   assert.ok(!inSeason(CHAPTERS[0], new Date(2026, 11, 1)));
+  const tree = CHAPTERS.find(ch => ch.machine === 'tree');
+  assert.equal(tree.levels.length, 6);
+  assert.ok(inSeason(tree, new Date(2026, 11, 24)));
 });
 
 test('generated levels are remembered and reused', async () => {

@@ -27,6 +27,20 @@ const STARS = [[20, 22], [60, 40], [110, 18], [150, 50], [205, 26], [250, 44], [
 const SNOW = [[40, 0], [90, 20], [140, 5], [190, 30], [240, 10], [290, 25], [65, 40], [215, 45]]
   .map(([x, y], i) => `<circle class="snow s${i % 4}" cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join('');
 
+
+// A five-point star centered at (x, y) with outer radius r, as polygon points.
+function starPoints(x, y, r) {
+  return Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, d = i % 2 ? r * 0.42 : r;
+    return `${(x + Math.cos(a) * d).toFixed(1)},${(y + Math.sin(a) * d).toFixed(1)}`;
+  }).join(' ');
+}
+
+// Christmas tree bits: ornaments (color index, x, y) and light bulbs (x, y).
+const BAUBLES = [[0, 136, 86], [3, 180, 92], [2, 120, 132], [5, 160, 122], [1, 200, 136], [4, 104, 176], [0, 148, 168], [3, 188, 176], [2, 224, 182]];
+const BULBS = [[146, 70], [160, 74], [174, 70], [130, 108], [146, 112], [162, 114], [178, 112], [194, 108],
+  [112, 150], [128, 156], [146, 160], [164, 161], [182, 159], [200, 154], [216, 148], [100, 186], [220, 186]];
+
 export const MACHINES = {
   factory: {
     name: 'Block Factory',
@@ -181,5 +195,50 @@ ${reindeer(262, 140, true)}
 </g>
 <g class="runonly sparkle"><circle cx="18" cy="160" r="2.5" fill="#fde68a"/><circle cx="8" cy="150" r="1.8" fill="#fde68a"/><circle cx="12" cy="172" r="1.5" fill="#fde68a"/></g>
 </g>`,
+  },
+  tree: {
+    name: 'Christmas Tree',
+    viewBox: '0 0 320 250',
+    parts: ['Pot and presents', 'Tree', 'Garland', 'Ornaments', 'Lights', 'Star'],
+    running: 'Merry Christmas!',
+    svg: `<circle cx="40" cy="44" r="14" fill="#f4ecc8"/>
+${STARS}
+<path d="M0 214 Q70 200 140 212 T280 206 T320 204 V250 H0 Z" fill="#dfe7f2"/>
+<path d="M0 230 Q90 220 170 230 T320 226 V250 H0 Z" fill="#c4d0e0"/>
+<g class="runonly">${SNOW}</g>
+<g class="part" data-p="1">
+<rect x="153" y="188" width="14" height="14" fill="#7a4a2a" stroke="#4e2e18" stroke-width="2"/>
+<path d="M138 200 H182 L176 228 H144 Z" fill="#b91c1c" stroke="#7f1d1d" stroke-width="2.5"/>
+<rect class="trim" x="137" y="198" width="46" height="6" rx="2"/>
+<rect x="82" y="204" width="28" height="22" rx="2" fill="var(--c3)" stroke="#1e3a8a" stroke-width="2"/>
+<rect class="trim" x="93" y="204" width="6" height="22"/><path d="M96 204 q-10 -12 -2 -12 q4 0 2 12 q2 -12 6 -12 q8 0 -6 12" fill="none" stroke="#f5c542" stroke-width="2"/>
+<rect x="210" y="210" width="24" height="16" rx="2" fill="var(--c4)" stroke="#581c87" stroke-width="2"/>
+<rect class="trim" x="219" y="210" width="6" height="16"/>
+<rect x="236" y="198" width="20" height="28" rx="2" fill="var(--c2)" stroke="#14532d" stroke-width="2"/>
+<rect class="trim" x="236" y="208" width="20" height="5"/>
+</g>
+<g class="part" data-p="2">
+<path d="M160 116 L88 192 Q160 202 232 192 Z" fill="#15803d" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M160 76 L102 144 Q160 154 218 144 Z" fill="#16a34a" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M160 40 L118 100 Q160 108 202 100 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M160 44 L132 86 M160 80 L118 136 M160 120 L104 184" stroke="#86efac" stroke-width="2" opacity="0.5" fill="none"/>
+</g>
+<g class="part" data-p="3">
+<path class="trim runner" d="M136 82 Q160 96 184 82" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path class="trim runner" d="M116 124 Q160 144 204 124" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path class="trim runner" d="M98 168 Q160 192 222 168" fill="none" stroke-width="4" stroke-linecap="round"/>
+</g>
+<g class="part" data-p="4">
+${BAUBLES.map(([c, x, y]) => `<circle class="bauble" cx="${x}" cy="${y}" r="7" fill="var(--c${c})" stroke="rgba(0,0,0,0.35)" stroke-width="1.5"/><circle cx="${x - 2.5}" cy="${y - 2.5}" r="2" fill="#fff" opacity="0.7"/><rect class="trim" x="${x - 2.5}" y="${y - 10}" width="5" height="4" rx="1"/>`).join('\n')}
+</g>
+<g class="part" data-p="5">
+<path d="M146 70 Q160 78 174 70 M130 108 Q162 120 194 108 M100 186 Q112 150 112 150 Q164 170 216 148 Q220 170 220 186" fill="none" stroke="#1f2937" stroke-width="1.5"/>
+${BULBS.map(([x, y], i) => `<circle class="bulb k${i % 4}" cx="${x}" cy="${y}" r="3.6"/>`).join('')}
+</g>
+<g class="part" data-p="6">
+<circle class="runonly halo" cx="160" cy="34" r="26" fill="url(#halo-ID)"/>
+<polygon class="trim topper" points="${starPoints(160, 34, 17)}" stroke="#b45309" stroke-width="2" stroke-linejoin="round"/>
+</g>
+<defs><radialGradient id="halo-ID"><stop offset="0" stop-color="#fff6c2" stop-opacity="0.95"/><stop offset="1" stop-color="#f5c542" stop-opacity="0"/></radialGradient></defs>`,
   },
 };

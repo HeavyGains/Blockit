@@ -266,6 +266,15 @@ export const sfx = {
     for (let i = 0; i < 16; i++) noise({ at: i * 0.17 + (i % 2) * 0.05, dur: 0.06, freq: 7000, q: 3, vol: 0.08, wet: 0.4 });
   },
 
+  // "We wish you a merry Christmas" on a music box, with a soft bell under it.
+  carol() {
+    if (!ready()) return;
+    const D = 587.33, G = 783.99, A = 880, Fs = 739.99, E = 659.25;
+    const tune = [[D, 0, 1], [G, 1, 1], [G, 2, 0.5], [A, 2.5, 0.5], [G, 3, 0.5], [Fs, 3.5, 0.5], [E, 4, 1], [E, 5, 1.6]];
+    tune.forEach(([f, b, len]) => mallet(f * 2, { at: b * 0.26, dur: 0.3 + len * 0.35, vol: 0.2, wet: 0.5 }));
+    [0, 4].forEach(b => mallet(G / 2, { at: b * 0.26, dur: 1.2, vol: 0.12, wet: 0.5 }));
+  },
+
   // A magic glissando: chimes running up the scale.
   sparkle() {
     if (!ready()) return;
