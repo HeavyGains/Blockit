@@ -241,4 +241,80 @@ ${BULBS.map(([x, y], i) => `<circle class="bulb k${i % 4}" cx="${x}" cy="${y}" r
 </g>
 <defs><radialGradient id="halo-ID"><stop offset="0" stop-color="#fff6c2" stop-opacity="0.95"/><stop offset="1" stop-color="#f5c542" stop-opacity="0"/></radialGradient></defs>`,
   },
+  snowman: {
+    name: 'Snowman',
+    viewBox: '0 0 320 250',
+    parts: ['Snowballs', 'Head and scarf', 'Top hat'],
+    running: 'Let it snow!',
+    svg: `<circle cx="270" cy="46" r="16" fill="#f4ecc8"/>
+${STARS}
+<path d="M0 212 Q70 198 140 210 T280 204 T320 202 V250 H0 Z" fill="#dfe7f2"/>
+<path d="M0 230 Q90 220 170 230 T320 226 V250 H0 Z" fill="#c4d0e0"/>
+<g class="runonly">${SNOW}</g>
+<g class="part" data-p="1">
+<path d="M132 122 L96 98 M104 103 L94 90 M104 103 L90 104" fill="none" stroke="#6b4426" stroke-width="4" stroke-linecap="round"/>
+<g class="arm"><path d="M188 122 L230 132 M220 129 L232 118 M220 129 L234 140" fill="none" stroke="#6b4426" stroke-width="4" stroke-linecap="round"/></g>
+<circle cx="160" cy="186" r="42" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+<circle cx="160" cy="126" r="31" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+<path d="M126 200 Q160 214 194 200" fill="none" stroke="#cbd5e1" stroke-width="3"/>
+<circle cx="160" cy="116" r="3.5" fill="#1f2937"/><circle cx="160" cy="132" r="3.5" fill="#1f2937"/><circle cx="160" cy="172" r="4" fill="#1f2937"/><circle cx="160" cy="190" r="4" fill="#1f2937"/>
+</g>
+<g class="part" data-p="2">
+<circle cx="160" cy="76" r="24" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+<circle cx="151" cy="70" r="3" fill="#1f2937"/><circle cx="169" cy="70" r="3" fill="#1f2937"/>
+<path d="M160 76 L184 81 L160 82 Z" fill="#f97316" stroke="#c2410c" stroke-width="1.5" stroke-linejoin="round"/>
+<circle cx="149" cy="88" r="1.8" fill="#1f2937"/><circle cx="155" cy="91" r="1.8" fill="#1f2937"/><circle cx="161" cy="92" r="1.8" fill="#1f2937"/><circle cx="167" cy="90" r="1.8" fill="#1f2937"/>
+<path d="M134 98 Q160 110 186 98 L186 106 Q160 118 134 106 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+<g class="scarf"><path d="M172 104 L180 136 L168 138 L164 108 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+<rect class="trim" x="169" y="124" width="12" height="4" transform="rotate(-12 175 126)"/></g>
+<rect class="trim" x="146" y="101" width="5" height="10" transform="rotate(14 148 106)"/><rect class="trim" x="166" y="101" width="5" height="10" transform="rotate(-14 168 106)"/>
+</g>
+<g class="part" data-p="3">
+<g class="hat">
+<rect x="130" y="50" width="60" height="7" rx="3" fill="#1f2937" stroke="#0f172a" stroke-width="2"/>
+<rect x="140" y="16" width="40" height="36" rx="3" fill="#1f2937" stroke="#0f172a" stroke-width="2"/>
+<rect class="trim" x="140" y="40" width="40" height="7"/>
+<circle cx="174" cy="40" r="3" fill="#dc2626"/><circle cx="178" cy="37" r="3" fill="#dc2626"/><path d="M168 36 q4 -6 8 -2 M180 42 q6 0 4 -6" fill="none" stroke="#16a34a" stroke-width="2.5"/>
+</g>
+</g>`,
+  },
+  gingerbread: {
+    name: 'Gingerbread House',
+    viewBox: '0 0 320 250',
+    parts: ['Walls', 'Icing roof', 'Candy trim'],
+    running: 'Sweet!',
+    svg: `<circle cx="46" cy="44" r="15" fill="#f4ecc8"/>
+${STARS}
+<path d="M0 210 Q70 198 140 208 T280 204 T320 202 V250 H0 Z" fill="#dfe7f2"/>
+<path d="M0 230 Q90 220 170 230 T320 226 V250 H0 Z" fill="#c4d0e0"/>
+<g class="runonly">${SNOW}</g>
+<g class="part" data-p="1">
+<rect x="102" y="118" width="116" height="90" fill="#b8743a" stroke="#7c4a1e" stroke-width="2.5"/>
+<path d="M146 208 V178 Q160 164 174 178 V208 Z" fill="#7c4a1e" stroke="#5b3413" stroke-width="2"/>
+<circle cx="168" cy="190" r="2" fill="#f5c542"/>
+<rect class="win" x="114" y="138" width="24" height="22" rx="2" fill="#3b2412" stroke="#5b3413" stroke-width="2"/>
+<rect class="win" x="182" y="138" width="24" height="22" rx="2" fill="#3b2412" stroke="#5b3413" stroke-width="2"/>
+<path d="M126 138 V160 M114 149 H138 M194 138 V160 M182 149 H206" stroke="#7c4a1e" stroke-width="2"/>
+<rect class="trim" x="112" y="160" width="28" height="4" rx="2"/><rect class="trim" x="180" y="160" width="28" height="4" rx="2"/>
+</g>
+<g class="part" data-p="2">
+<rect x="186" y="60" width="18" height="40" fill="#b8743a" stroke="#7c4a1e" stroke-width="2"/>
+<path d="M184 60 H206" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+<g class="runonly"><circle class="puff" cx="195" cy="50" r="6" fill="#e2e8f0"/><circle class="puff p2" cx="198" cy="46" r="5" fill="#e2e8f0"/><circle class="puff p3" cx="193" cy="44" r="4" fill="#e2e8f0"/></g>
+<path d="M88 126 L160 58 L232 126 Z" fill="#8b5a2b" stroke="#5b3413" stroke-width="2.5" stroke-linejoin="round"/>
+<path d="M88 126 L160 58 L232 126" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M100 115 q3 12 6 0 M118 98 q3 12 6 0 M136 81 q3 12 6 0 M178 81 q3 12 6 0 M196 98 q3 12 6 0 M214 115 q3 12 6 0" fill="#fff" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<path d="M122 112 h76 M140 96 h40" stroke="#a16a3a" stroke-width="2" opacity="0.7"/>
+</g>
+<g class="part" data-p="3">
+${[[124, 93, 0], [142, 76, 2], [160, 60, 3], [178, 76, 4], [196, 93, 1], [106, 110, 5], [214, 110, 0]].map(([x, y, c], i) => `<circle class="gumdrop g${i % 3}" cx="${x}" cy="${y}" r="5.5" fill="var(--c${c})" stroke="rgba(0,0,0,0.3)" stroke-width="1.2"/>`).join('')}
+<path d="M90 210 V172 Q90 162 98 164" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<path d="M90 210 V172 Q90 162 98 164" fill="none" stroke="#dc2626" stroke-width="6" stroke-dasharray="4 5"/>
+<path d="M230 210 V172 Q230 162 222 164" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+<path d="M230 210 V172 Q230 162 222 164" fill="none" stroke="#dc2626" stroke-width="6" stroke-dasharray="4 5"/>
+<circle class="trim" cx="160" cy="170" r="5"/>
+${[118, 134, 186, 202].map(x => `<circle cx="${x}" cy="128" r="3" fill="#fff"/>`).join('')}
+<rect class="trim" x="102" y="204" width="116" height="5" rx="2"/>
+</g>`,
+  },
 };

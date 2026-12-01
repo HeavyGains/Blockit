@@ -3,8 +3,8 @@
 // and remembered, since the same chapter always generates the same levels.
 // Each chapter builds a machine (machines.js) with one part per level.
 
-import { CHAPTERS as HANDMADE } from './quest.js?v=74';
-import { generateChapter } from './levelgen.js?v=74';
+import { CHAPTERS as HANDMADE } from './quest.js?v=75';
+import { generateChapter } from './levelgen.js?v=75';
 
 // Raise this when the generator changes, so phones make the levels again.
 export const GEN_VERSION = 1;
@@ -15,6 +15,8 @@ const DEFS = [
   // whatever chapters come before it.
   { id: 2, name: 'Door 24', rules: 'classic', machine: 'sleigh', count: 5, season: ['11-20', '01-10'], door: 24 },
   { id: 3, name: 'Door 1', rules: 'classic', machine: 'tree', count: 6, season: ['11-20', '01-10'], door: 1 },
+  { id: 4, name: 'Door 2', rules: 'classic', machine: 'snowman', count: 3, door: 2 },
+  { id: 5, name: 'Door 3', rules: 'classic', machine: 'gingerbread', count: 3, door: 3 },
 ];
 
 // Where generated levels are remembered: { get(key, fallback), set(key, value) }.

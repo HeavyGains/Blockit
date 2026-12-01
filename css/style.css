@@ -1178,6 +1178,21 @@ body.questing main { gap: 12px; }
 .machine.on .halo { animation: m-halo 2.8s ease-in-out infinite alternate; }
 @keyframes m-halo { from { transform: scale(0.8); opacity: 0.6; } to { transform: scale(1.3); opacity: 1; } }
 
+/* Snowman */
+.machine .arm { transform-box: view-box; transform-origin: 188px 122px; }
+.machine.on .arm { animation: m-wave 1.2s ease-in-out infinite alternate; }
+.machine .hat, .machine .scarf { transform-box: fill-box; transform-origin: bottom center; }
+.machine.on .hat { animation: m-tip 3s ease-in-out infinite; }
+.machine.on .scarf { animation: m-flutter 0.8s ease-in-out infinite alternate; transform-origin: top center; }
+@keyframes m-wave { from { transform: rotate(10deg); } to { transform: rotate(-22deg); } }
+@keyframes m-tip { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-8px) rotate(-8deg); } 90% { transform: translateY(-4px) rotate(4deg); } }
+@keyframes m-flutter { from { transform: rotate(-4deg); } to { transform: rotate(8deg); } }
+
+/* Gingerbread House */
+.machine.on .win { fill: #ffd34d; filter: drop-shadow(0 0 5px #f59e0b); }
+.machine.on .gumdrop { animation: m-blink 1.4s ease-in-out infinite; }
+.machine.on .gumdrop.g1 { animation-delay: -0.5s; } .machine.on .gumdrop.g2 { animation-delay: -1s; }
+
 .chapterchips { margin: 0 0 8px; }
 .chapterchips .chip:disabled { opacity: 0.45; }
 #qmap-head { display: grid; gap: 4px; }
@@ -1190,7 +1205,7 @@ body.questing main { gap: 12px; }
 #finale-stage { width: 100%; }
 #finale-stage .machine-wrap { position: relative; }
 #finale-stage .machine { position: relative; max-width: 100%; border-radius: 18px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
-#finale-title { margin: 4px 0 0; font-size: clamp(20px, 6.4vw, 30px); font-weight: 900; min-height: 1.2em; white-space: nowrap; }
+#finale-title { margin: 4px 0 0; font-size: min(30px, 6.4vw, calc(150vw / var(--len, 20))); font-weight: 900; min-height: 1.2em; white-space: nowrap; }
 #finale-title span {
   display: inline-block; white-space: pre; opacity: 0;
   background: linear-gradient(100deg, #f5c542 20%, #fffbe6 40%, #f5c542 60%) 0 0 / 300% 100%;

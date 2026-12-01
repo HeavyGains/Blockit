@@ -4,7 +4,7 @@
 // fountains blocks). startMagic() returns stop(), called when the player
 // taps Continue. No DOM outside the overlay is touched.
 
-import { sfx } from './sound.js?v=74';
+import { sfx } from './sound.js?v=75';
 
 const FIRE = ['#ffd34d', '#ff4d5e', '#4ade80', '#ffffff', '#60a5fa', '#f472b6', '#c084fc'];
 const GOLD = ['#ffd34d', '#fff3b0', '#ffe27a', '#ffffff'];
@@ -272,6 +272,136 @@ export function startMagic(overlay, svg, machine) {
     }
   }
 
+  // ---------- The effects kit: things that fly, fall and run ----------
+  // Each kind: grav (per frame, scaled), draw(ctx, thing) at its center, and
+  // done(thing) to end it early (a landing, a burst). New machines add kinds.
+  const puff = (x, y, colors, n = 24, up = false) => {
+    for (let k = 0; k < n; k++) {
+      const a = up ? rnd(Math.PI, Math.PI * 2) : rnd(0, Math.PI * 2), v = rnd(1, 4) * S;
+      spark(x, y, Math.cos(a) * v, Math.sin(a) * v, pick(colors), { max: 50 });
+    }
+  };
+  const KINDS = {
+    block: {
+      grav: 0.35,
+      draw(c, t) {
+        const z = t.size, h = z / 2;
+        c.fillStyle = t.color; c.fillRect(-h, -h, z, z);
+        c.fillStyle = 'rgba(255,255,255,0.35)'; c.fillRect(-h, -h, z, z * 0.18);
+        c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(-h, h - z * 0.18, z, z * 0.18);
+      },
+    },
+    gift: {
+      grav: 0.18,
+      done(t) {
+        if (t.y < H - 24 * S) return false;
+        puff(t.x, t.y, [t.color, t.ribbon], 24, true); // a present lands and pops
+        sfx.chime();
+        return true;
+      },
+      draw(c, t) {
+        const z = t.size, h = z / 2;
+        c.fillStyle = t.color; c.fillRect(-h, -h, z, z);
+        c.fillStyle = t.ribbon;
+        c.fillRect(-z * 0.1, -h, z * 0.2, z);
+        c.fillRect(-h, -z * 0.1, z, z * 0.2);
+        c.beginPath(); c.ellipse(-z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2);
+        c.ellipse(z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2); c.fill();
+      },
+    },
+    // A snowball on an arc; it bursts into powder when it reaches its target.
+    snowball: {
+      grav: 0.22,
+      done(t) {
+        if (t.age < t.life) return false;
+        puff(t.x, t.y, ['#ffffff', '#e0f2fe', '#dbeafe'], 30);
+        rings.push({ x: t.x, y: t.y, r: 4, max: 40 * S, color: '#ffffff' });
+        if (Math.random() < 0.5) sfx.thud();
+        return true;
+      },
+      draw(c, t) {
+        const r = t.size / 2;
+        const g = c.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.1, 0, 0, r);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c7d6ea');
+        c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+      },
+    },
+    // A gingerbread man running along the ground, legs and arms swinging.
+    ginger: {
+      grav: 0.3,
+      step(t) { if (t.y >= t.ground) { t.y = t.ground; t.vy = 0; } }, // run along the ground
+      draw(c, t) {
+        const z = t.size, step = Math.sin(t.age * 0.45);
+        c.translate(0, -Math.abs(step) * z * 0.12); // bob as it runs
+        c.rotate(-t.rot + (t.vx > 0 ? 0.12 : -0.12));
+        if (t.vx < 0) c.scale(-1, 1);
+        c.fillStyle = '#b8743a'; c.strokeStyle = '#7c4a1e'; c.lineWidth = Math.max(1, z * 0.04);
+        c.lineCap = 'round';
+        const limb = (x1, y1, x2, y2) => { c.lineWidth = z * 0.2; c.strokeStyle = '#b8743a'; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); };
+        limb(0, z * 0.15, -z * 0.18 - step * z * 0.12, z * 0.5); // legs
+        limb(0, z * 0.15, z * 0.18 + step * z * 0.12, z * 0.5);
+        limb(0, -z * 0.1, -z * 0.35, -z * 0.02 + step * z * 0.15); // arms
+        limb(0, -z * 0.1, z * 0.35, -z * 0.02 - step * z * 0.15);
+        c.beginPath(); c.ellipse(0, z * 0.02, z * 0.2, z * 0.26, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(0, -z * 0.32, z * 0.17, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#fff';
+        for (const y of [-0.05, 0.08]) { c.beginPath(); c.arc(0, z * y, z * 0.035, 0, Math.PI * 2); c.fill(); }
+        c.fillStyle = '#3b2412';
+        for (const x of [-0.06, 0.06]) { c.beginPath(); c.arc(z * x, -z * 0.35, z * 0.03, 0, Math.PI * 2); c.fill(); }
+        c.strokeStyle = '#fff'; c.lineWidth = z * 0.03;
+        c.beginPath(); c.arc(0, -z * 0.3, z * 0.07, 0.3, Math.PI - 0.3); c.stroke();
+      },
+    },
+  };
+
+  // ---------- Snowman: a snowball fight ----------
+  function snowballFight() {
+    sfx.tune('deck');
+    const hand = toScreen(232, 132);
+    const throwAt = (from, x, y, delay) => later(delay, () => {
+      const life = rnd(36, 50); // frames in the air
+      const g = KINDS.snowball.grav * S;
+      things.push({ kind: 'snowball', x: from.x, y: from.y, vx: (x - from.x) / life, vy: (y - from.y) / life - (g * life) / 2, rot: 0, vr: 0, size: rnd(12, 18) * S, life });
+    });
+    // The snowman throws a volley all over the screen...
+    for (let i = 0; i < 18; i++) throwAt(hand, rnd(0.05, 0.95) * W, rnd(0.05, 0.6) * H, 300 + i * 170);
+    // ...and gets pelted back from both sides.
+    for (let i = 0; i < 14; i++) {
+      const left = i % 2 === 0;
+      throwAt({ x: left ? -20 : W + 20, y: rnd(0.4, 0.9) * H }, mid.x + rnd(-0.3, 0.3) * box.width, mid.y + rnd(-0.3, 0.2) * box.height, 1200 + i * 210);
+    }
+    later(900, () => { const t = toScreen(160, 20); shout('Snowball fight!', t.x, t.y - 20 * S); });
+    // A blizzard to finish.
+    for (let k = 0; k < 30; k++) later(3600 + k * 60, () => {
+      for (let i = 0; i < 4; i++) spark(rnd(-40, W), -10, rnd(1, 3) * S, rnd(2, 4) * S, '#ffffff', { max: 160, size: rnd(5, 9) * S, drag: 1, grav: 0.01, glitter: false });
+    });
+  }
+
+  // ---------- Gingerbread House: the gingerbread men run out ----------
+  function gingerRun() {
+    sfx.tune('housetop');
+    const door = toScreen(160, 196);
+    for (let i = 0; i < 12; i++) later(400 + i * 380, () => {
+      const right = i % 2 === 0;
+      if (i < 6) {
+        // Out of the front door, then off along the ground.
+        things.push({ kind: 'ginger', x: door.x, y: door.y, vx: (right ? 1 : -1) * rnd(2.6, 3.6) * S, vy: -2.5 * S, rot: 0, vr: 0, size: rnd(26, 34) * S, ground: rnd(0.78, 0.92) * H });
+        puff(door.x, door.y, ['#ffd34d', '#fff3b0', '#f59e0b'], 14, true);
+      } else {
+        // A second wave runs straight across the bottom of the screen.
+        things.push({ kind: 'ginger', x: right ? -40 : W + 40, y: rnd(0.8, 0.94) * H, vx: (right ? 1 : -1) * rnd(3, 4.5) * S, vy: 0, rot: 0, vr: 0, size: rnd(30, 40) * S });
+        things[things.length - 1].ground = things[things.length - 1].y;
+      }
+      if (i % 3 === 0) sfx.chime();
+    });
+    later(700, () => { const t = toScreen(160, 40); shout('Run, run, run!', t.x, t.y - 20 * S); });
+    // Gumdrops and candy pop out of the roof.
+    for (let k = 0; k < 10; k++) later(2600 + k * 120, () => {
+      const top = toScreen(160, 70);
+      things.push({ kind: 'block', x: top.x + rnd(-30, 30) * S, y: top.y, vx: rnd(-4, 4) * S, vy: rnd(-11, -7) * S, rot: rnd(0, 6), vr: rnd(-0.2, 0.2), size: rnd(10, 16) * S, color: pick(['#ef4444', '#22c55e', '#f59e0b', '#a855f7', '#ec4899', '#ffffff']) });
+    });
+  }
+
   // ---------- The show ----------
   // A burst of gold from the machine as it powers on.
   for (let i = 0; i < 140; i++) {
@@ -298,6 +428,8 @@ export function startMagic(overlay, svg, machine) {
 
   if (machine === 'sleigh') later(500, startFlight);
   if (machine === 'tree') later(200, treeMagic);
+  if (machine === 'snowman') later(200, snowballFight);
+  if (machine === 'gingerbread') later(200, gingerRun);
   if (machine === 'factory') {
     for (let i = 0; i < 16; i++) later(i * 150, () => fountain(6));
     later(5600, () => fountain(40));
@@ -346,34 +478,16 @@ export function startMagic(overlay, svg, machine) {
     gx.globalAlpha = 1;
     for (let i = things.length - 1; i >= 0; i--) {
       const t = things[i];
-      t.vy += (t.kind === 'gift' ? 0.18 : 0.35 * S) * dt;
+      const kind = KINDS[t.kind];
+      t.vy += kind.grav * S * dt;
       t.x += t.vx * dt; t.y += t.vy * dt; t.rot += t.vr * dt;
-      if (t.kind === 'gift' && t.y > H - 24 * S) {
-        // A present lands: it pops into sparkles of its color.
-        things.splice(i, 1);
-        for (let k = 0; k < 24; k++) {
-          const ang = rnd(Math.PI, Math.PI * 2), v = rnd(1, 4) * S;
-          spark(t.x, t.y, Math.cos(ang) * v, Math.sin(ang) * v, Math.random() < 0.5 ? t.color : t.ribbon, { max: 50 });
-        }
-        sfx.chime();
-        continue;
-      }
-      if (t.y > H + 40) { things.splice(i, 1); continue; }
+      t.age = (t.age || 0) + dt;
+      if (kind.step) kind.step(t);
+      if (kind.done && kind.done(t)) { things.splice(i, 1); continue; }
+      if (t.y > H + 60 || t.x < -120 || t.x > W + 120) { things.splice(i, 1); continue; }
       sx.save();
       sx.translate(t.x, t.y); sx.rotate(t.rot);
-      const z = t.size, h = z / 2;
-      sx.fillStyle = t.color;
-      sx.fillRect(-h, -h, z, z);
-      if (t.kind === 'gift') {
-        sx.fillStyle = t.ribbon;
-        sx.fillRect(-z * 0.1, -h, z * 0.2, z);
-        sx.fillRect(-h, -z * 0.1, z, z * 0.2);
-        sx.beginPath(); sx.ellipse(-z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2);
-        sx.ellipse(z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2); sx.fill();
-      } else {
-        sx.fillStyle = 'rgba(255,255,255,0.35)'; sx.fillRect(-h, -h, z, z * 0.18);
-        sx.fillStyle = 'rgba(0,0,0,0.25)'; sx.fillRect(-h, h - z * 0.18, z, z * 0.18);
-      }
+      kind.draw(sx, t);
       sx.restore();
     }
     if (flight) flyStep(now);

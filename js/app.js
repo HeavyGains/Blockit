@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=74';
+} from './logic.js?v=75';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=74';
+} from './hex.js?v=75';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=74';
-import { MACHINES } from './machines.js?v=74';
+} from './quest.js?v=75';
+import { MACHINES } from './machines.js?v=75';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=74';
-import { online, queueScore, fetchBoard } from './online.js?v=74';
-import { sfx, unlock, setSoundOn } from './sound.js?v=74';
-import { startMagic } from './finale.js?v=74';
-import { haptic, setHapticsOn } from './haptics.js?v=74';
+} from './chapters.js?v=75';
+import { online, queueScore, fetchBoard } from './online.js?v=75';
+import { sfx, unlock, setSoundOn } from './sound.js?v=75';
+import { startMagic } from './finale.js?v=75';
+import { haptic, setHapticsOn } from './haptics.js?v=75';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1647,6 +1647,7 @@ function showFinale(ch, freshId, then) {
     s.style.setProperty('--i', i);
     return s;
   }));
+  title.style.setProperty('--len', title.textContent.length);
   document.getElementById('finale-sub').textContent = m.running;
   finaleEl.dataset.m = ch.machine;
   finaleEl.classList.remove('lit');
