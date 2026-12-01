@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MACHINES } from '../js/machines.js';
 import {
-  CHAPTERS, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason,
+  CHAPTERS, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, doorOpen, doorChapter, todaysDoor, DOORS,
 } from '../js/chapters.js';
 
 test('chapters link up in order, across chapter ends', () => {
@@ -50,4 +50,19 @@ test('generated levels are remembered and reused', async () => {
   b.setLevelStore(store);
   assert.ok(b.CHAPTERS[1].levels.every(l => l.name === 'From the store'), 'read back, not made again');
   assert.equal(made.length, b.CHAPTERS[1].levels.length);
+});
+
+test('advent doors open on their day in December and stay open after', () => {
+  assert.equal(DOORS, 24);
+  assert.equal(doorChapter(1).machine, 'tree');
+  assert.equal(doorChapter(24).machine, 'sleigh');
+  assert.equal(doorChapter(2), null);
+  assert.ok(!doorOpen(1, new Date(2026, 10, 30)));
+  assert.ok(doorOpen(1, new Date(2026, 11, 1)));
+  assert.ok(!doorOpen(2, new Date(2026, 11, 1)));
+  assert.ok(doorOpen(24, new Date(2026, 11, 24)));
+  assert.ok(doorOpen(24, new Date(2027, 0, 3)));
+  assert.ok(doorOpen(24, new Date(2027, 6, 3)));
+  assert.equal(todaysDoor(new Date(2026, 11, 5)), 5);
+  assert.equal(todaysDoor(new Date(2026, 11, 26)), null);
 });
