@@ -6,24 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=73';
+} from './logic.js?v=74';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=73';
+} from './hex.js?v=74';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=73';
-import { MACHINES } from './machines.js?v=73';
+} from './quest.js?v=74';
+import { MACHINES } from './machines.js?v=74';
 import {
-  CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, setLevelStore,
-} from './chapters.js?v=73';
-import { online, queueScore, fetchBoard } from './online.js?v=73';
-import { sfx, unlock, setSoundOn } from './sound.js?v=73';
-import { startMagic } from './finale.js?v=73';
-import { haptic, setHapticsOn } from './haptics.js?v=73';
+  CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
+  DOORS, doorChapter, doorOpen, todaysDoor,
+} from './chapters.js?v=74';
+import { online, queueScore, fetchBoard } from './online.js?v=74';
+import { sfx, unlock, setSoundOn } from './sound.js?v=74';
+import { startMagic } from './finale.js?v=74';
+import { haptic, setHapticsOn } from './haptics.js?v=74';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1359,6 +1360,7 @@ function machineEl(ch, fresh = null) {
 // Tap an open level to play it.
 let mapChapter = 1;
 function openMap(chId = null) {
+  if (chId === 'advent') { openCalendar(); return; }
   mapChapter = chId || chapterOf(quest() && qs ? qs.id : questProgress().at)?.id || 1;
   const ch = chapterById(mapChapter);
   const p = questProgress();
@@ -1378,10 +1380,17 @@ function openMap(chId = null) {
     b.addEventListener('click', () => playLevel(l.id));
     list.append(b);
   }
-  document.getElementById('qmap-head').replaceChildren(
-    chapterChips(ch.id, id => openMap(id)),
-    `${ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`,
-  );
+  const head = [chapterChips(ch.id, id => openMap(id))];
+  if (ch.door) {
+    const back = document.createElement('button');
+    back.type = 'button';
+    back.className = 'text-btn back-cal';
+    back.textContent = '◀ Back to the calendar';
+    back.addEventListener('click', () => openCalendar());
+    head.push(back);
+  }
+  head.push(`${ch.door ? `Door ${ch.door}: ${MACHINES[ch.machine].name}` : ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`);
+  document.getElementById('qmap-head').replaceChildren(...head);
   const big = machineEl(ch);
   // A finished machine: tap it to watch the finale again.
   if (ch.levels.every(l => questProgress().stars[l.id] > 0)) {
@@ -1391,6 +1400,68 @@ function openMap(chId = null) {
   }
   document.getElementById('qmap-tower').replaceChildren(big);
   document.getElementById('qmap-list').replaceChildren(list);
+  mapEl.hidden = false;
+}
+
+// The Advent calendar: 24 doors, one opening each day of December. Behind a
+// door is a Christmas machine (its own chapter); doors whose machine isn't
+// built yet say "Soon". A started door shows its machine as it's built.
+function openCalendar() {
+  const grid = document.createElement('div');
+  grid.className = 'advent';
+  const today = todaysDoor();
+  let done = 0;
+  for (let n = 1; n <= DOORS; n++) {
+    const ch = doorChapter(n);
+    const open = doorOpen(n) || (ch && chapterStarted(ch));
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'door';
+    b.style.setProperty('--k', `var(--c${(n * 5) % 6})`);
+    if (n === today) b.classList.add('today');
+    const num = document.createElement('b');
+    num.textContent = n;
+    if (!open) {
+      b.classList.add('shut');
+      b.disabled = true;
+      b.setAttribute('aria-label', `Door ${n}, opens December ${n}`);
+      b.append(num);
+    } else if (!ch) {
+      b.classList.add('soon');
+      b.setAttribute('aria-label', `Door ${n}, coming soon`);
+      const s = document.createElement('small');
+      s.textContent = '🎁 Soon';
+      b.append(num, s);
+    } else if (!chapterStarted(ch)) {
+      b.classList.add('ready');
+      b.setAttribute('aria-label', `Door ${n}, open it`);
+      const s = document.createElement('small');
+      s.textContent = 'Open!';
+      b.append(num, s);
+      b.addEventListener('click', () => openMap(ch.id));
+    } else {
+      const finished = chapterDone(ch);
+      if (finished) done++;
+      b.classList.add('inside', finished ? 'done' : 'building');
+      b.setAttribute('aria-label', `Door ${n}, ${MACHINES[ch.machine].name}${finished ? ', finished' : ''}`);
+      const w = machineEl(ch);
+      w.querySelector('.machine-label').remove();
+      b.append(w.firstChild, num);
+      b.addEventListener('click', () => openMap(ch.id));
+    }
+    grid.append(b);
+  }
+  document.getElementById('qmap-head').replaceChildren(
+    chapterChips('advent', id => openMap(id)),
+    `Advent calendar · ${done} of ${DOORS} machines running`,
+  );
+  const note = document.createElement('p');
+  note.className = 'hint small advent-note';
+  note.textContent = today
+    ? `Door ${today} opens today. Missed a day? Earlier doors stay open.`
+    : new Date().getMonth() === 10 ? 'The first door opens on December 1.' : 'Every door is open. Missed one? Catch up any time.';
+  document.getElementById('qmap-tower').replaceChildren(grid);
+  document.getElementById('qmap-list').replaceChildren(note);
   mapEl.hidden = false;
 }
 
@@ -1427,13 +1498,20 @@ const stonesOn = b => countSpecial(b, 'stone') + countSpecial(b, 'crack');
 const starText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
 // A level is open once the one before it has been won (the very first is
-// always open). A seasonal chapter's first level is open all season.
+// always open). An Advent door's first level opens on its day (or once
+// you've started it); its others follow in order inside that door.
 function levelOpen(id) {
   const ch = chapterOf(id);
-  if (ch && ch.levels[0].id === id && inSeason(ch)) return true;
+  if (ch && ch.door) {
+    const i = ch.levels.findIndex(l => l.id === id);
+    if (i <= 0) return doorOpen(ch.door) || chapterStarted(ch);
+    return questProgress().stars[ch.levels[i - 1].id] > 0;
+  }
   const prev = prevLevel(id);
   return !prev || questProgress().stars[prev.id] > 0;
 }
+const chapterStarted = ch => { const st = questProgress().stars; return ch.levels.some(l => st[l.id]); };
+const chapterDone = ch => { const st = questProgress().stars; return ch.levels.every(l => st[l.id]); };
 const chapterStars = ch => { const st = questProgress().stars; return ch.levels.reduce((a, l) => a + (st[l.id] || 0), 0); };
 const chapterOpen = ch => levelOpen(ch.levels[0].id);
 
@@ -1441,17 +1519,26 @@ const chapterOpen = ch => levelOpen(ch.levels[0].id);
 function chapterChips(current, onPick) {
   const row = document.createElement('div');
   row.className = 'chips chapterchips';
-  for (const ch of CHAPTERS) {
+  const inAdvent = current === 'advent' || !!chapterById(current)?.door;
+  for (const ch of CHAPTERS.filter(c => !c.door)) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';
     b.setAttribute('aria-pressed', String(ch.id === current));
     const open = chapterOpen(ch);
     b.disabled = !open;
-    b.textContent = `${open ? '' : '🔒 '}${MACHINES[ch.machine].name}${ch.season ? ' 🎄' : ''}`;
+    b.textContent = `${open ? '' : '🔒 '}${MACHINES[ch.machine].name}`;
     b.addEventListener('click', () => onPick(ch.id));
     row.append(b);
   }
+  // Every Advent door lives behind one chip: the calendar.
+  const cal = document.createElement('button');
+  cal.type = 'button';
+  cal.className = 'chip advent-chip';
+  cal.setAttribute('aria-pressed', String(inAdvent));
+  cal.textContent = '🎄 Advent calendar';
+  cal.addEventListener('click', () => onPick('advent'));
+  row.append(cal);
   return row;
 }
 
@@ -1630,6 +1717,7 @@ function drawLevels() {
   head.className = 'levels-head';
   head.textContent = `${ch.name} · ★ ${chapterStars(ch)} of ${ch.levels.length * 3}`;
   const chips = chapterChips(ch.id, id => {
+    if (id === 'advent') { modesEl.hidden = true; openCalendar(); return; }
     const c = chapterById(id);
     // The first level of that chapter you haven't won yet, else its first.
     pick.level = (c.levels.find(l => levelOpen(l.id) && !p.stars[l.id]) || c.levels[0]).id;

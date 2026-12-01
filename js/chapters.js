@@ -3,18 +3,18 @@
 // and remembered, since the same chapter always generates the same levels.
 // Each chapter builds a machine (machines.js) with one part per level.
 
-import { CHAPTERS as HANDMADE } from './quest.js?v=73';
-import { generateChapter } from './levelgen.js?v=73';
+import { CHAPTERS as HANDMADE } from './quest.js?v=74';
+import { generateChapter } from './levelgen.js?v=74';
 
 // Raise this when the generator changes, so phones make the levels again.
 export const GEN_VERSION = 1;
 
 const DEFS = [
   ...HANDMADE,
-  // Seasonal: its first level is open from Nov 20 to Jan 10 even before
-  // the chapters ahead of it are done.
-  { id: 2, name: 'Chapter 2', rules: 'classic', machine: 'sleigh', count: 5, season: ['11-20', '01-10'] },
-  { id: 3, name: 'Chapter 3', rules: 'classic', machine: 'tree', count: 6, season: ['11-20', '01-10'] },
+  // Advent calendar doors: each opens on its day in December (see doorOpen),
+  // whatever chapters come before it.
+  { id: 2, name: 'Door 24', rules: 'classic', machine: 'sleigh', count: 5, season: ['11-20', '01-10'], door: 24 },
+  { id: 3, name: 'Door 1', rules: 'classic', machine: 'tree', count: 6, season: ['11-20', '01-10'], door: 1 },
 ];
 
 // Where generated levels are remembered: { get(key, fallback), set(key, value) }.
@@ -79,3 +79,18 @@ export function inSeason(ch, date = new Date()) {
   const [from, to] = ch.season;
   return from <= to ? md >= from && md <= to : md >= from || md <= to;
 }
+
+// ---------- Advent calendar ----------
+export const DOORS = 24;
+// The chapter behind door n, or null if that machine isn't built yet.
+export const doorChapter = n => CHAPTERS.find(ch => ch.door === n) || null;
+// Door n opens on Dec n. In November the calendar waits for December; from
+// Christmas on (and the rest of the year) every door stays open.
+export function doorOpen(n, date = new Date()) {
+  const m = date.getMonth();
+  if (m === 10) return false;
+  if (m === 11) return date.getDate() >= n;
+  return true;
+}
+// Today's door number in December, else null.
+export const todaysDoor = (date = new Date()) => (date.getMonth() === 11 && date.getDate() <= DOORS ? date.getDate() : null);
