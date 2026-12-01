@@ -6,8 +6,8 @@
 
 import {
   SIZE, PIECES, COLORS, emptyBoard, canPlace, place, fullLines, dealTray, seededRng, fitsAnywhere,
-} from './logic.js?v=71';
-import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=71';
+} from './logic.js?v=72';
+import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=72';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
