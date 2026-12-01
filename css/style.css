@@ -1250,3 +1250,5 @@ body.questing main { gap: 12px; }
   #finale.lit #finale-title span { animation: none; opacity: 1; }
 }
 .machine-wrap.replay { cursor: pointer; }
+
+.version { margin: 4px 0 0; text-align: center; font-size: 11px; color: var(--muted); opacity: 0.8; }

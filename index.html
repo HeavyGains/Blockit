@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=70">
-  <link rel="stylesheet" href="css/styles.css?v=70">
+  <link rel="stylesheet" href="css/style.css?v=71">
+  <link rel="stylesheet" href="css/styles.css?v=71">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -137,10 +137,11 @@
       <button id="newgame" class="text-btn" type="button">New game</button>
       <button id="scores-open" class="text-btn" type="button">🏆 Scoreboard</button>
       <button id="modes-close" class="text-btn" type="button">Close</button>
+      <p id="version" class="version"></p>
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=70"></script>
+  <script type="module" src="js/app.js?v=71"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>
