@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=74">
-  <link rel="stylesheet" href="css/styles.css?v=74">
+  <link rel="stylesheet" href="css/style.css?v=76">
+  <link rel="stylesheet" href="css/styles.css?v=76">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -105,6 +105,14 @@
       <button id="finale-go" class="primary-btn" type="button">Continue</button>
     </div>
   </div>
+  <div id="gallery" class="overlay" hidden>
+    <div class="sheet mapsheet">
+      <h2>Every machine</h2>
+      <p class="hint small">A sneak peek, all built and running. Tap one to watch its show.</p>
+      <div class="gallery"></div>
+      <button id="gallery-close" class="text-btn" type="button">Close</button>
+    </div>
+  </div>
   <div id="qmap" class="overlay" hidden>
     <div class="sheet mapsheet">
       <h2>Quest map</h2>
@@ -141,7 +149,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=74"></script>
+  <script type="module" src="js/app.js?v=76"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>

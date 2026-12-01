@@ -94,6 +94,33 @@ function tone(freq, { at = 0, dur = 0.15, type = 'sine', vol = 0.3, to = null } 
   osc.stop(t + dur + 0.02);
 }
 
+// Carol phrases (old public-domain tunes), in the octave below; tune() plays them up one.
+const N = { C: 523.25, D: 587.33, E: 659.25, F: 698.46, Fs: 739.99, G: 783.99, A: 880, B: 987.77, lowB: 493.88, lowA: 440, lowG: 392 };
+const TUNES = {
+  // Deck the halls with boughs of holly
+  deck: { beat: 0.24, notes: [[N.G, 0, 1.5], [N.F, 1.5, 0.5], [N.E, 2], [N.D, 3], [N.C, 4], [N.D, 5], [N.E, 6], [N.C, 7, 2]] },
+  // Up on the housetop, reindeer pause
+  housetop: { beat: 0.22, notes: [[N.G, 0], [N.G, 1], [N.A, 2], [N.G, 3], [N.E, 4], [N.C, 5], [N.E, 6], [N.G, 7, 2]] },
+  // Silent night, holy night
+  silent: { beat: 0.3, notes: [[N.G, 0, 1.5], [N.A, 1.5, 0.5], [N.G, 2], [N.E, 3, 3], [N.G, 6, 1.5], [N.A, 7.5, 0.5], [N.G, 8], [N.E, 9, 3]] },
+  // Joy to the world (the scale down)
+  joy: { beat: 0.26, notes: [[N.C * 2, 0, 1.5], [N.B, 1.5, 0.5], [N.A, 2, 1.5], [N.G, 3.5, 0.5], [N.F, 4, 1.5], [N.E, 5.5, 0.5], [N.D, 6], [N.C, 7, 2]] },
+  // O Christmas tree
+  tannenbaum: { beat: 0.26, notes: [[N.D, 0], [N.G, 1, 0.75], [N.G, 1.75, 0.25], [N.G, 2, 1.5], [N.A, 3.5, 0.5], [N.B, 4, 0.75], [N.B, 4.75, 0.25], [N.B, 5, 1.5]] },
+  // We wish you a merry Christmas
+  wish: { beat: 0.26, notes: [[N.D, 0], [N.G, 1], [N.G, 2, 0.5], [N.A, 2.5, 0.5], [N.G, 3, 0.5], [N.Fs, 3.5, 0.5], [N.E, 4], [N.E, 5, 1.6]] },
+  // Jingle bells, jingle bells, jingle all the way
+  bells: { beat: 0.17, notes: [[N.E, 0], [N.E, 1], [N.E, 2, 2], [N.E, 4], [N.E, 5], [N.E, 6, 2], [N.E, 8], [N.G, 9], [N.C, 10], [N.D, 11], [N.E, 12, 3]] },
+  // Pop goes the weasel (for the jack-in-the-box)
+  weasel: { beat: 0.2, notes: [[N.C, 0], [N.C, 1], [N.D, 2], [N.D, 3], [N.E, 4], [N.G, 5], [N.E, 6], [N.C, 7], [N.G, 9, 0.5], [N.C * 2, 10, 2]] },
+  // A toy-soldier march (Nutcracker)
+  march: { beat: 0.2, notes: [[N.G, 0, 0.5], [N.G, 0.5, 0.5], [N.G, 1, 0.5], [N.G, 1.5, 0.5], [N.A, 2], [N.B, 3], [N.C * 2, 4, 2], [N.G, 6, 0.5], [N.G, 6.5, 0.5], [N.C * 2, 7, 2]] },
+  // Cuckoo! Cuckoo!
+  cuckoo: { beat: 0.3, notes: [[N.G, 0], [N.E, 1, 1.5], [N.G, 3], [N.E, 4, 1.5], [N.G, 6], [N.E, 7, 1.5]] },
+  // Skaters waltz-ish lilt
+  skate: { beat: 0.22, notes: [[N.E, 0, 2], [N.G, 2], [N.C * 2, 3, 2], [N.B, 5], [N.A, 6, 2], [N.G, 8], [N.E, 9, 3]] },
+};
+
 // A burst of filtered noise (bells, crackle, thumps).
 function noise({ at = 0, dur = 0.1, freq = 2000, q = 1, vol = 0.2, wet = 0.3 } = {}) {
   const t = ctx.currentTime + at;
@@ -273,6 +300,19 @@ export const sfx = {
     const tune = [[D, 0, 1], [G, 1, 1], [G, 2, 0.5], [A, 2.5, 0.5], [G, 3, 0.5], [Fs, 3.5, 0.5], [E, 4, 1], [E, 5, 1.6]];
     tune.forEach(([f, b, len]) => mallet(f * 2, { at: b * 0.26, dur: 0.3 + len * 0.35, vol: 0.2, wet: 0.5 }));
     [0, 4].forEach(b => mallet(G / 2, { at: b * 0.26, dur: 1.2, vol: 0.12, wet: 0.5 }));
+  },
+
+  // A short carol phrase on a music box: TUNES[name] = [[freq, beat, length], ...].
+  tune(name) {
+    if (!ready() || !TUNES[name]) return;
+    const { notes, beat = 0.26 } = TUNES[name];
+    notes.forEach(([f, b, len = 1]) => mallet(f * 2, { at: b * beat, dur: 0.3 + len * 0.35, vol: 0.2, wet: 0.5 }));
+  },
+
+  // A soft snowy thud.
+  thud() {
+    if (!ready()) return;
+    noise({ dur: 0.12, freq: 500, q: 0.8, vol: 0.25, wet: 0.2 });
   },
 
   // A magic glissando: chimes running up the scale.

@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=74';
+} from './logic.js?v=76';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=74';
+} from './hex.js?v=76';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=74';
-import { MACHINES } from './machines.js?v=74';
+} from './quest.js?v=76';
+import { MACHINES } from './machines.js?v=76';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=74';
-import { online, queueScore, fetchBoard } from './online.js?v=74';
-import { sfx, unlock, setSoundOn } from './sound.js?v=74';
-import { startMagic } from './finale.js?v=74';
-import { haptic, setHapticsOn } from './haptics.js?v=74';
+} from './chapters.js?v=76';
+import { online, queueScore, fetchBoard } from './online.js?v=76';
+import { sfx, unlock, setSoundOn } from './sound.js?v=76';
+import { startMagic } from './finale.js?v=76';
+import { haptic, setHapticsOn } from './haptics.js?v=76';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1330,9 +1330,10 @@ const mapEl = document.getElementById('qmap');
 // every level is won, it runs. fresh: a level id whose part installs with
 // an animation.
 let machineNo = 0;
-function machineEl(ch, fresh = null) {
+function machineEl(ch, fresh = null, preview = false) {
   const m = MACHINES[ch.machine];
-  const stars = questProgress().stars;
+  // A preview shows the machine finished, every part gold.
+  const stars = preview ? Object.fromEntries(ch.levels.map(l => [l.id, 3])) : questProgress().stars;
   const wrap = document.createElement('div');
   wrap.className = 'machine-wrap';
   wrap.innerHTML = `<svg class="machine" viewBox="${m.viewBox}" role="img">${m.svg.replaceAll('ID', `m${++machineNo}`)}</svg>`;
@@ -1460,10 +1461,36 @@ function openCalendar() {
   note.textContent = today
     ? `Door ${today} opens today. Missed a day? Earlier doors stay open.`
     : new Date().getMonth() === 10 ? 'The first door opens on December 1.' : 'Every door is open. Missed one? Catch up any time.';
+  const peek = document.createElement('button');
+  peek.type = 'button';
+  peek.className = 'text-btn';
+  peek.textContent = '👀 Peek at every machine';
+  peek.addEventListener('click', () => { mapEl.hidden = true; openGallery(); });
   document.getElementById('qmap-tower').replaceChildren(grid);
-  document.getElementById('qmap-list').replaceChildren(note);
+  document.getElementById('qmap-list').replaceChildren(note, peek);
   mapEl.hidden = false;
 }
+
+// Every machine, finished and running, to look at before its door opens.
+// Tap one to watch its finale.
+const galleryEl = document.getElementById('gallery');
+function openGallery() {
+  const list = [...CHAPTERS].sort((a, b) => (a.door || 0) - (b.door || 0));
+  galleryEl.querySelector('.gallery').replaceChildren(...list.map(ch => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'gal';
+    const w = machineEl(ch, null, true);
+    w.querySelector('.machine-label').remove();
+    const name = document.createElement('small');
+    name.textContent = `${ch.door ? `${ch.door}. ` : ''}${MACHINES[ch.machine].name}`;
+    b.append(w.firstChild, name);
+    b.addEventListener('click', () => { galleryEl.hidden = true; showFinale(ch, null, () => openGallery(), true); });
+    return b;
+  }));
+  galleryEl.hidden = false;
+}
+document.getElementById('gallery-close').addEventListener('click', () => { galleryEl.hidden = true; openCalendar(); });
 
 // Switch to Quest (if needed) and start this level fresh.
 function playLevel(id) {
@@ -1628,9 +1655,9 @@ function finishLevel(level, won) {
 // fountains blocks). It keeps going gently until Continue.
 const finaleEl = document.getElementById('finale');
 let stopMagic = null;
-function showFinale(ch, freshId, then) {
+function showFinale(ch, freshId, then, preview = false) {
   const m = MACHINES[ch.machine];
-  const wrap = machineEl(ch, freshId);
+  const wrap = machineEl(ch, freshId, preview);
   wrap.querySelector('.machine-label').remove();
   const svg = wrap.querySelector('svg');
   svg.classList.remove('on');
@@ -1647,6 +1674,7 @@ function showFinale(ch, freshId, then) {
     s.style.setProperty('--i', i);
     return s;
   }));
+  title.style.setProperty('--len', title.textContent.length);
   document.getElementById('finale-sub').textContent = m.running;
   finaleEl.dataset.m = ch.machine;
   finaleEl.classList.remove('lit');
@@ -1658,7 +1686,7 @@ function showFinale(ch, freshId, then) {
     finaleEl.classList.add('lit');
     sfx.fanfare();
     haptic.fanfare();
-    stopMagic = startMagic(finaleEl, svg, ch.machine);
+    stopMagic = startMagic(finaleEl, svg, ch.machine, m.finale || null);
     setTimeout(() => sfx.fanfare(), 900);
   }, 1300);
   document.getElementById('finale-go').onclick = () => {

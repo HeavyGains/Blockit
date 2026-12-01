@@ -3,8 +3,8 @@
 // and remembered, since the same chapter always generates the same levels.
 // Each chapter builds a machine (machines.js) with one part per level.
 
-import { CHAPTERS as HANDMADE } from './quest.js?v=74';
-import { generateChapter } from './levelgen.js?v=74';
+import { CHAPTERS as HANDMADE } from './quest.js?v=76';
+import { generateChapter } from './levelgen.js?v=76';
 
 // Raise this when the generator changes, so phones make the levels again.
 export const GEN_VERSION = 1;
@@ -15,6 +15,28 @@ const DEFS = [
   // whatever chapters come before it.
   { id: 2, name: 'Door 24', rules: 'classic', machine: 'sleigh', count: 5, season: ['11-20', '01-10'], door: 24 },
   { id: 3, name: 'Door 1', rules: 'classic', machine: 'tree', count: 6, season: ['11-20', '01-10'], door: 1 },
+  { id: 4, name: 'Door 2', rules: 'classic', machine: 'snowman', count: 3, door: 2 },
+  { id: 5, name: 'Door 3', rules: 'classic', machine: 'gingerbread', count: 3, door: 3 },
+  { id: 6, name: 'Door 4', rules: 'classic', machine: 'train', count: 3, door: 4 },
+  { id: 7, name: 'Door 5', rules: 'classic', machine: 'globe', count: 3, door: 5 },
+  { id: 8, name: 'Door 6', rules: 'classic', machine: 'musicbox', count: 3, door: 6 },
+  { id: 9, name: 'Door 7', rules: 'classic', machine: 'workshop', count: 3, door: 7 },
+  { id: 10, name: 'Door 8', rules: 'classic', machine: 'candycane', count: 3, door: 8 },
+  { id: 11, name: 'Door 9', rules: 'classic', machine: 'cocoa', count: 3, door: 9 },
+  { id: 12, name: 'Door 10', rules: 'classic', machine: 'nutcracker', count: 3, door: 10 },
+  { id: 13, name: 'Door 11', rules: 'classic', machine: 'jack', count: 3, door: 11 },
+  { id: 14, name: 'Door 12', rules: 'classic', machine: 'lights', count: 3, door: 12 },
+  { id: 15, name: 'Door 13', rules: 'classic', machine: 'stable', count: 3, door: 13 },
+  { id: 16, name: 'Door 14', rules: 'classic', machine: 'rink', count: 3, door: 14 },
+  { id: 17, name: 'Door 15', rules: 'classic', machine: 'oven', count: 3, door: 15 },
+  { id: 18, name: 'Door 16', rules: 'classic', machine: 'wreath', count: 3, door: 16 },
+  { id: 19, name: 'Door 17', rules: 'classic', machine: 'fireplace', count: 3, door: 17 },
+  { id: 20, name: 'Door 18', rules: 'classic', machine: 'mail', count: 3, door: 18 },
+  { id: 21, name: 'Door 19', rules: 'classic', machine: 'carousel', count: 3, door: 19 },
+  { id: 22, name: 'Door 20', rules: 'classic', machine: 'cannon', count: 3, door: 20 },
+  { id: 23, name: 'Door 21', rules: 'classic', machine: 'wrapper', count: 3, door: 21 },
+  { id: 24, name: 'Door 22', rules: 'classic', machine: 'cuckoo', count: 3, door: 22 },
+  { id: 25, name: 'Door 23', rules: 'classic', machine: 'observatory', count: 3, door: 23 },
 ];
 
 // Where generated levels are remembered: { get(key, fallback), set(key, value) }.

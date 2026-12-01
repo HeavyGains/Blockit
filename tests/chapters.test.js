@@ -14,7 +14,7 @@ test('chapters link up in order, across chapter ends', () => {
   assert.equal(nextLevel(CHAPTERS.at(-1).levels.at(-1).id), null);
   assert.equal(chapterOf('2-4').id, 2);
   assert.equal(levelById('2-3').chapter, 2);
-  assert.equal(levelById('7-1'), null);
+  assert.equal(levelById('99-1'), null);
 });
 
 test('every chapter has a machine with one part per level', () => {
@@ -56,7 +56,8 @@ test('advent doors open on their day in December and stay open after', () => {
   assert.equal(DOORS, 24);
   assert.equal(doorChapter(1).machine, 'tree');
   assert.equal(doorChapter(24).machine, 'sleigh');
-  assert.equal(doorChapter(2), null);
+  assert.equal(doorChapter(23).machine, 'observatory');
+  assert.equal(doorChapter(25), null);
   assert.ok(!doorOpen(1, new Date(2026, 10, 30)));
   assert.ok(doorOpen(1, new Date(2026, 11, 1)));
   assert.ok(!doorOpen(2, new Date(2026, 11, 1)));
@@ -65,4 +66,21 @@ test('advent doors open on their day in December and stay open after', () => {
   assert.ok(doorOpen(24, new Date(2027, 6, 3)));
   assert.equal(todaysDoor(new Date(2026, 11, 5)), 5);
   assert.equal(todaysDoor(new Date(2026, 11, 26)), null);
+});
+
+test('doors 2 and 3 are the snowman and the gingerbread house, with real bosses', () => {
+  for (const [door, machine] of [[2, 'snowman'], [3, 'gingerbread']]) {
+    const ch = doorChapter(door);
+    assert.equal(ch.machine, machine);
+    assert.equal(ch.levels.length, 3);
+    assert.ok(ch.levels.at(-1).name.startsWith('Boss'), `${machine} boss`);
+  }
+});
+
+test('every advent door from 1 to 24 has a machine and a real boss', () => {
+  for (let n = 1; n <= DOORS; n++) {
+    const ch = doorChapter(n);
+    assert.ok(ch, `door ${n}`);
+    assert.ok(ch.levels.at(-1).name.startsWith('Boss'), `door ${n} boss: ${ch.levels.at(-1).name}`);
+  }
 });
