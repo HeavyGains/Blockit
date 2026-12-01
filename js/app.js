@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=76';
+} from './logic.js?v=77';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=76';
+} from './hex.js?v=77';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=76';
-import { MACHINES } from './machines.js?v=76';
+} from './quest.js?v=77';
+import { MACHINES } from './machines.js?v=77';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=76';
-import { online, queueScore, fetchBoard } from './online.js?v=76';
-import { sfx, unlock, setSoundOn } from './sound.js?v=76';
-import { startMagic } from './finale.js?v=76';
-import { haptic, setHapticsOn } from './haptics.js?v=76';
+} from './chapters.js?v=77';
+import { online, queueScore, fetchBoard } from './online.js?v=77';
+import { sfx, unlock, setSoundOn } from './sound.js?v=77';
+import { startMagic } from './finale.js?v=77';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=77';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -111,6 +111,7 @@ let soundOn = store.get('blockit.sound', true) !== false;
 setSoundOn(soundOn);
 let hapticsOn = store.get('blockit.haptics', true) !== false;
 setHapticsOn(hapticsOn);
+tapHaptics();
 // Phones only allow sound after a touch, so wake the audio on the first one.
 document.addEventListener('pointerdown', unlock, { capture: true });
 
