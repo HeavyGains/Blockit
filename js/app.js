@@ -6,24 +6,24 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=71';
+} from './logic.js?v=72';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=71';
+} from './hex.js?v=72';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=71';
-import { MACHINES } from './machines.js?v=71';
+} from './quest.js?v=72';
+import { MACHINES } from './machines.js?v=72';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, inSeason, setLevelStore,
-} from './chapters.js?v=71';
-import { online, queueScore, fetchBoard } from './online.js?v=71';
-import { sfx, unlock, setSoundOn } from './sound.js?v=71';
-import { startMagic } from './finale.js?v=71';
-import { haptic, setHapticsOn } from './haptics.js?v=71';
+} from './chapters.js?v=72';
+import { online, queueScore, fetchBoard } from './online.js?v=72';
+import { sfx, unlock, setSoundOn } from './sound.js?v=72';
+import { startMagic } from './finale.js?v=72';
+import { haptic, setHapticsOn } from './haptics.js?v=72';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -35,8 +35,8 @@ const CHAIN_PAUSE = 120; // beat between a landing and the next clear
 const WAVE_MS = 170;  // a clear ripples out from the piece over at most this long
 // The version number from this file's own ?v= (raised by npm run bump), shown
 // at the bottom of the Game sheet so a phone can tell which build it runs.
-document.getElementById('version').textContent = `Version ${new URL(import.meta.url).searchParams.get('v') || 'dev'}`;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+document.getElementById('version').textContent = `Version ${new URL(import.meta.url).searchParams.get('v') || 'dev'}${calm() ? ' · reduced motion' : ''}`;
 const wait = ms => new Promise(res => setTimeout(res, ms));
 
 const boardEl = document.getElementById('board');
@@ -1571,10 +1571,9 @@ function showFinale(ch, freshId, then) {
     finaleEl.classList.add('lit');
     sfx.fanfare();
     haptic.fanfare();
-    if (calm()) return;
     stopMagic = startMagic(finaleEl, svg, ch.machine);
     setTimeout(() => sfx.fanfare(), 900);
-  }, calm() ? 100 : 1300);
+  }, 1300);
   document.getElementById('finale-go').onclick = () => {
     clearTimeout(timer);
     if (stopMagic) stopMagic();
