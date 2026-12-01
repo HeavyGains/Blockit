@@ -101,6 +101,24 @@ const TUNES = {
   deck: { beat: 0.24, notes: [[N.G, 0, 1.5], [N.F, 1.5, 0.5], [N.E, 2], [N.D, 3], [N.C, 4], [N.D, 5], [N.E, 6], [N.C, 7, 2]] },
   // Up on the housetop, reindeer pause
   housetop: { beat: 0.22, notes: [[N.G, 0], [N.G, 1], [N.A, 2], [N.G, 3], [N.E, 4], [N.C, 5], [N.E, 6], [N.G, 7, 2]] },
+  // Silent night, holy night
+  silent: { beat: 0.3, notes: [[N.G, 0, 1.5], [N.A, 1.5, 0.5], [N.G, 2], [N.E, 3, 3], [N.G, 6, 1.5], [N.A, 7.5, 0.5], [N.G, 8], [N.E, 9, 3]] },
+  // Joy to the world (the scale down)
+  joy: { beat: 0.26, notes: [[N.C * 2, 0, 1.5], [N.B, 1.5, 0.5], [N.A, 2, 1.5], [N.G, 3.5, 0.5], [N.F, 4, 1.5], [N.E, 5.5, 0.5], [N.D, 6], [N.C, 7, 2]] },
+  // O Christmas tree
+  tannenbaum: { beat: 0.26, notes: [[N.D, 0], [N.G, 1, 0.75], [N.G, 1.75, 0.25], [N.G, 2, 1.5], [N.A, 3.5, 0.5], [N.B, 4, 0.75], [N.B, 4.75, 0.25], [N.B, 5, 1.5]] },
+  // We wish you a merry Christmas
+  wish: { beat: 0.26, notes: [[N.D, 0], [N.G, 1], [N.G, 2, 0.5], [N.A, 2.5, 0.5], [N.G, 3, 0.5], [N.Fs, 3.5, 0.5], [N.E, 4], [N.E, 5, 1.6]] },
+  // Jingle bells, jingle bells, jingle all the way
+  bells: { beat: 0.17, notes: [[N.E, 0], [N.E, 1], [N.E, 2, 2], [N.E, 4], [N.E, 5], [N.E, 6, 2], [N.E, 8], [N.G, 9], [N.C, 10], [N.D, 11], [N.E, 12, 3]] },
+  // Pop goes the weasel (for the jack-in-the-box)
+  weasel: { beat: 0.2, notes: [[N.C, 0], [N.C, 1], [N.D, 2], [N.D, 3], [N.E, 4], [N.G, 5], [N.E, 6], [N.C, 7], [N.G, 9, 0.5], [N.C * 2, 10, 2]] },
+  // A toy-soldier march (Nutcracker)
+  march: { beat: 0.2, notes: [[N.G, 0, 0.5], [N.G, 0.5, 0.5], [N.G, 1, 0.5], [N.G, 1.5, 0.5], [N.A, 2], [N.B, 3], [N.C * 2, 4, 2], [N.G, 6, 0.5], [N.G, 6.5, 0.5], [N.C * 2, 7, 2]] },
+  // Cuckoo! Cuckoo!
+  cuckoo: { beat: 0.3, notes: [[N.G, 0], [N.E, 1, 1.5], [N.G, 3], [N.E, 4, 1.5], [N.G, 6], [N.E, 7, 1.5]] },
+  // Skaters waltz-ish lilt
+  skate: { beat: 0.22, notes: [[N.E, 0, 2], [N.G, 2], [N.C * 2, 3, 2], [N.B, 5], [N.A, 6, 2], [N.G, 8], [N.E, 9, 3]] },
 };
 
 // A burst of filtered noise (bells, crackle, thumps).

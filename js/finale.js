@@ -4,7 +4,7 @@
 // fountains blocks). startMagic() returns stop(), called when the player
 // taps Continue. No DOM outside the overlay is touched.
 
-import { sfx } from './sound.js?v=75';
+import { sfx } from './sound.js?v=76';
 
 const FIRE = ['#ffd34d', '#ff4d5e', '#4ade80', '#ffffff', '#60a5fa', '#f472b6', '#c084fc'];
 const GOLD = ['#ffd34d', '#fff3b0', '#ffe27a', '#ffffff'];
@@ -33,7 +33,7 @@ function glow(color) {
   return c;
 }
 
-export function startMagic(overlay, svg, machine) {
+export function startMagic(overlay, svg, machine, recipe = null) {
   const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
   const S = Math.min(W, H) / 400; // scale, so phones and tablets look alike
   const layer = document.createElement('div');
@@ -268,6 +268,7 @@ export function startMagic(overlay, svg, machine) {
       const size = (10 + 10 * mix) * S;
       gx.globalAlpha = 1;
       gx.drawImage(glow(o.color), x - size * 1.6, y - size * 1.6, size * 3.2, size * 3.2);
+      if (o.glyph) { sx.font = `${size * 1.6}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.fillText(o.glyph, x, y); }
       spark(x, y, rnd(-0.3, 0.3), rnd(-0.3, 0.3), o.color, { max: 30, size: 8 * S, drag: 0.9, grav: 0, glitter: false });
     }
   }
@@ -308,6 +309,18 @@ export function startMagic(overlay, svg, machine) {
         c.beginPath(); c.ellipse(-z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2);
         c.ellipse(z * 0.18, -h - z * 0.08, z * 0.18, z * 0.1, 0, 0, Math.PI * 2); c.fill();
       },
+    },
+    // An emoji (cookie, toy, letter, note...) that tumbles under gravity.
+    glyph: {
+      grav: 0.25,
+      draw(c, t) { c.font = `${t.size}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t.glyph, 0, 0); },
+    },
+    // An emoji that floats up and sways, fading out near the top.
+    floater: {
+      grav: -0.02,
+      step(t) { t.vx = Math.sin(t.age * 0.06 + t.seed) * 1.2 * S; },
+      done: t => t.y < -40,
+      draw(c, t) { c.globalAlpha = clamp(t.y / (H * 0.3), 0, 1); c.font = `${t.size}px system-ui, "Apple Color Emoji", "Noto Color Emoji", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t.glyph, 0, 0); },
     },
     // A snowball on an arc; it bursts into powder when it reaches its target.
     snowball: {
@@ -402,6 +415,106 @@ export function startMagic(overlay, svg, machine) {
     });
   }
 
+  // ---------- Recipes: most machines' finales are built from these ----------
+  // A recipe (machines.js, MACHINES[id].finale) lists effects and when:
+  //   tune, shout: [text, ms], fountain / rain / float / orbit: { glyphs, n, at: [x, y] in
+  //   drawing coordinates, ms }, fly: { sel, path: 'cross' | 'rise' | 'loop', trail: colors },
+  //   blizzard, shake, aurora, bells: { at: [x, y] }, embers: { at }.
+  const glyphOf = r => pick(r.glyphs || ['⭐']);
+  const flyers = [];
+  function flyOut({ sel, path = 'cross', trail = GOLD, ms = 400, dur = 4200 }) {
+    later(ms, () => {
+      const part = svg.querySelector(sel);
+      if (!part) return;
+      const bb = part.getBBox(), m = svg.getScreenCTM();
+      const fw = bb.width * m.a, fh = bb.height * m.d;
+      const home = { x: m.e + (bb.x + bb.width / 2) * m.a, y: m.f + (bb.y + bb.height / 2) * m.d };
+      const el = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      el.setAttribute('viewBox', `${bb.x} ${bb.y} ${bb.width} ${bb.height}`);
+      el.setAttribute('class', 'machine on flyer');
+      el.style.width = `${fw}px`; el.style.height = `${fh}px`;
+      el.append(part.cloneNode(true));
+      layer.append(el);
+      part.classList.add('gone');
+      const R = Math.min(W, H) * 0.16;
+      const paths = {
+        // Off to the right, across the whole screen with a wave, home from the left.
+        cross: u => u < 0.2 ? { x: home.x + (W + fw - home.x) * ease(u / 0.2), y: home.y - Math.sin(Math.PI * u / 0.2) * 30 * S }
+          : u < 0.8 ? { x: -fw + (W + 2 * fw) * ((u - 0.2) / 0.6), y: H * 0.3 + Math.sin(((u - 0.2) / 0.6) * Math.PI * 4) * 30 * S }
+          : { x: -fw + (home.x + fw) * ease((u - 0.8) / 0.2), y: H * 0.3 + (home.y - H * 0.3) * ease((u - 0.8) / 0.2) },
+        // Straight up off the top, then back down with a bounce.
+        rise: u => u < 0.35 ? { x: home.x, y: home.y - (home.y + fh + 20) * ease(u / 0.35) }
+          : u < 0.5 ? { x: home.x, y: -fh - 20 }
+          : { x: home.x, y: -fh - 20 + (home.y + fh + 20) * (1 - Math.abs(Math.cos(((u - 0.5) / 0.5) * Math.PI * 1.5)) * (1 - (u - 0.5) / 0.5)) },
+        // Like cross, with a loop-de-loop in the middle.
+        loop: u => {
+          if (u < 0.2 || u >= 0.8) return paths.cross(u);
+          const k = (u - 0.2) / 0.6, s2 = ease(clamp((k - 0.35) / 0.3, 0, 1));
+          return { x: -fw + (W + 2 * fw) * k + R * Math.sin(2 * Math.PI * s2), y: H * 0.32 - R * (1 - Math.cos(2 * Math.PI * s2)) };
+        },
+      };
+      flyers.push({ el, part, at: paths[path] || paths.cross, trail, fw, fh, path, start: performance.now(), dur });
+    });
+  }
+  function flyersStep(now) {
+    for (let i = flyers.length - 1; i >= 0; i--) {
+      const f = flyers[i];
+      const u = Math.min(1, (now - f.start) / f.dur);
+      const p = f.at(u), q = f.at(Math.min(1, u + 0.005));
+      const a = f.path === 'rise' || u > 0.95 ? 0 : clamp(Math.atan2(q.y - p.y, q.x - p.x), -1.2, 1.2) * (f.path === 'loop' ? 2.6 : 0.5);
+      const scale = 1 + 0.3 * Math.sin(Math.PI * u);
+      f.el.style.transform = `translate(${p.x - f.fw / 2}px, ${p.y - f.fh / 2}px) rotate(${a}rad) scale(${scale})`;
+      for (let k = 0; k < 3; k++) spark(p.x + rnd(-8, 8), p.y + rnd(-8, 8), rnd(-0.6, 0.6), rnd(-0.6, 0.6), pick(f.trail), { max: rnd(40, 70), size: rnd(5, 10) * S, drag: 0.94, grav: 0.015, glitter: true });
+      if (u >= 1) {
+        f.el.remove(); f.part.classList.remove('gone'); flyers.splice(i, 1);
+        puff(p.x, p.y, GOLD, 50);
+        sfx.sparkle();
+      }
+    }
+  }
+  function runRecipe(r) {
+    if (r.tune) later(r.tuneMs ?? 300, () => sfx.tune(r.tune));
+    if (r.shout) later(r.shout[1] ?? 900, () => { const t = toScreen(160, 24); shout(r.shout[0], t.x, t.y - 20 * S); });
+    if (r.aurora) overlay.classList.add('aurora-on');
+    if (r.shake) later(r.shake.ms ?? 200, () => { svg.classList.add('shake'); later(1400, () => svg.classList.remove('shake')); });
+    for (const f of [].concat(r.fly || [])) flyOut(f);
+    for (const f of [].concat(r.fountain || [])) {
+      for (let i = 0; i < (f.n ?? 30); i++) later((f.ms ?? 300) + i * (f.every ?? 90), () => {
+        const o = toScreen(...(f.at || [160, 120]));
+        things.push({ kind: f.kind || 'glyph', glyph: glyphOf(f), x: o.x + rnd(-10, 10) * S, y: o.y, vx: rnd(-4, 4) * S, vy: rnd(-12, -7) * S, rot: rnd(-1, 1), vr: rnd(-0.15, 0.15), size: rnd(22, 34) * S, color: pick(blockColors), ribbon: pick(['#ffd34d', '#ffffff']) });
+      });
+    }
+    for (const f of [].concat(r.rain || [])) {
+      for (let i = 0; i < (f.n ?? 30); i++) later((f.ms ?? 600) + i * (f.every ?? 110), () => {
+        things.push({ kind: f.kind || 'glyph', glyph: glyphOf(f), x: rnd(0.04, 0.96) * W, y: -30, vx: rnd(-0.8, 0.8) * S, vy: rnd(1, 3) * S, rot: rnd(-1, 1), vr: rnd(-0.08, 0.08), size: rnd(24, 36) * S, color: pick(blockColors), ribbon: pick(['#ffd34d', '#ffffff']) });
+      });
+    }
+    for (const f of [].concat(r.float || [])) {
+      for (let i = 0; i < (f.n ?? 24); i++) later((f.ms ?? 300) + i * (f.every ?? 160), () => {
+        const o = f.at ? toScreen(...f.at) : { x: rnd(0.05, 0.95) * W, y: H + 20 };
+        things.push({ kind: 'floater', glyph: glyphOf(f), x: o.x + rnd(-16, 16) * S, y: o.y, vx: 0, vy: rnd(-3.5, -2) * S, rot: rnd(-0.3, 0.3), vr: 0, size: rnd(22, 34) * S, seed: rnd(0, 6) });
+      });
+    }
+    for (const f of [].concat(r.orbit || [])) {
+      later(f.ms ?? 1200, () => {
+        const o = toScreen(...(f.at || [160, 120]));
+        for (let i = 0; i < (f.n ?? 8); i++) orbs.push({ home: o, color: pick(FIRE), glyph: glyphOf(f), phase: (i / (f.n ?? 8)) * Math.PI * 2, start: performance.now() + i * 70, dur: f.dur ?? 4600 });
+      });
+    }
+    if (r.bells) for (let i = 0; i < 8; i++) later(300 + i * 420, () => {
+      const o = toScreen(...r.bells.at);
+      rings.push({ x: o.x, y: o.y, r: 6, max: Math.max(W, H) * 0.5, color: pick(['#ffd34d', '#ffffff', '#f87171']) });
+      sfx.chime();
+    });
+    if (r.embers) for (let i = 0; i < 60; i++) later(200 + i * 70, () => {
+      const o = toScreen(...r.embers.at);
+      for (let k = 0; k < 3; k++) spark(o.x + rnd(-20, 20) * S, o.y, rnd(-1, 1) * S, rnd(-6, -3) * S, pick(['#ffd34d', '#fb923c', '#ef4444', '#fff3b0']), { max: rnd(60, 110), size: rnd(6, 11) * S, drag: 0.98, grav: -0.02, glitter: true });
+    });
+    if (r.blizzard) for (let k = 0; k < 50; k++) later((r.blizzard.ms ?? 400) + k * 70, () => {
+      for (let i = 0; i < 5; i++) spark(rnd(-60, W), -10, rnd(1, 4) * S, rnd(2, 5) * S, pick(['#ffffff', '#e0f2fe']), { max: 170, size: rnd(5, 10) * S, drag: 1, grav: 0.01, glitter: false });
+    });
+  }
+
   // ---------- The show ----------
   // A burst of gold from the machine as it powers on.
   for (let i = 0; i < 140; i++) {
@@ -430,6 +543,7 @@ export function startMagic(overlay, svg, machine) {
   if (machine === 'tree') later(200, treeMagic);
   if (machine === 'snowman') later(200, snowballFight);
   if (machine === 'gingerbread') later(200, gingerRun);
+  if (recipe) runRecipe(recipe);
   if (machine === 'factory') {
     for (let i = 0; i < 16; i++) later(i * 150, () => fountain(6));
     later(5600, () => fountain(40));
@@ -493,6 +607,7 @@ export function startMagic(overlay, svg, machine) {
     if (flight) flyStep(now);
     if (spiral) spiralStep(now);
     if (orbs.length) orbStep(now);
+    if (flyers.length) flyersStep(now);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
@@ -500,7 +615,9 @@ export function startMagic(overlay, svg, machine) {
   return function stop() {
     stopped = true;
     timers.forEach(clearTimeout);
-    svg.classList.remove('away');
+    svg.classList.remove('away', 'shake');
+    svg.querySelectorAll('.gone').forEach(el => el.classList.remove('gone'));
+    overlay.classList.remove('aurora-on');
     layer.remove();
   };
 }

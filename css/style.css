@@ -1244,7 +1244,7 @@ body.questing main { gap: 12px; }
 
 /* Northern lights over the sleigh's finale. */
 .aurora { position: absolute; inset: 0 0 45% 0; pointer-events: none; opacity: 0; transition: opacity 2s 0.5s; filter: blur(28px); }
-#finale[data-m="sleigh"].lit .aurora { opacity: 0.8; }
+#finale[data-m="sleigh"].lit .aurora, #finale.aurora-on.lit .aurora { opacity: 0.8; }
 .aurora i { position: absolute; left: -30%; width: 160%; height: 34%; border-radius: 50%; mix-blend-mode: screen; animation: aurora 9s ease-in-out infinite alternate; }
 .aurora i:nth-child(1) { top: 6%; background: linear-gradient(90deg, transparent, #22d3a0, #4ade80, transparent); }
 .aurora i:nth-child(2) { top: 22%; background: linear-gradient(90deg, transparent, #8b5cf6, #22d3ee, transparent); animation-duration: 12s; animation-delay: -4s; }
@@ -1311,3 +1311,44 @@ body.questing main { gap: 12px; }
 .back-cal { justify-self: start; padding: 2px 0; }
 .advent-note { text-align: center; margin: 8px 0 0; }
 .door.inside > b { background: rgba(0, 0, 0, 0.55); border-radius: 6px; padding: 0 5px; }
+
+/* Finale recipes: a part that flew off, and a good shake. */
+.machine .gone { opacity: 0; }
+.machine.fin.shake { animation: m-shake 0.12s linear 10 !important; }
+@keyframes m-shake { 0%, 100% { transform: none; } 25% { transform: translate(-6px, 3px) rotate(-2deg); } 75% { transform: translate(6px, -3px) rotate(2deg); } }
+
+/* Advent machines: shared moving parts (js/machines.js) */
+.machine .spin, .machine .bob, .machine .twirl, .machine .chomp, .machine .flicker, .machine .peek, .machine .jack, .machine .glide { transform-box: fill-box; transform-origin: center; }
+.machine .sway, .machine .hammer { transform-box: fill-box; transform-origin: top center; }
+.machine.on .spin { animation: m-spin 2.4s linear infinite; }
+.machine.on .spin.fast { animation-duration: 0.9s; }
+.machine.on .spin.slow { animation-duration: 8s; transform-box: view-box; transform-origin: 160px 124px; }
+.machine.on .bob { animation: m-bob 1.6s ease-in-out infinite alternate; }
+.machine.on .bob:nth-of-type(2n) { animation-delay: -0.8s; }
+.machine.on .sway { animation: m-swing 1.4s ease-in-out infinite alternate; }
+.machine.on .twirl { animation: m-twirl 1.6s ease-in-out infinite; }
+.machine.on .hammer { animation: m-hammer 0.5s ease-in-out infinite alternate; transform-origin: top right; }
+.machine.on .chomp { animation: m-chomp 0.6s ease-in-out infinite; }
+.machine.on .glide { animation: m-glide 3s ease-in-out infinite alternate; }
+.machine.on .flicker { animation: m-flicker 0.35s ease-in-out infinite alternate; transform-origin: bottom center; }
+.machine.on .glowline { filter: drop-shadow(0 0 4px #fde68a); animation: m-blink 1.2s ease-in-out infinite; }
+.machine.on .wave { animation: m-wave-sky 5s ease-in-out infinite alternate; }
+.machine.on .peek { animation: m-peek 3s ease-in-out infinite; }
+.machine.on .jack { animation: m-boing 1.2s ease-in-out infinite; transform-origin: bottom center; }
+.machine.on .drip { animation: m-drip 1s ease-in infinite; transform-box: fill-box; }
+@keyframes m-bob { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+@keyframes m-swing { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+@keyframes m-twirl { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes m-hammer { from { transform: rotate(-10deg); } to { transform: rotate(14deg); } }
+@keyframes m-chomp { 50% { transform: translateY(4px); } }
+@keyframes m-glide { from { transform: translateX(-60px); } to { transform: translateX(60px) scaleX(-1); } }
+@keyframes m-flicker { from { transform: scaleY(0.9) skewX(-3deg); } to { transform: scaleY(1.08) skewX(3deg); } }
+@keyframes m-wave-sky { from { transform: translateX(-12px) scaleY(0.9); } to { transform: translateX(12px) scaleY(1.1); } }
+@keyframes m-peek { 0%, 60%, 100% { transform: none; } 70%, 90% { transform: translateY(-6px) scale(1.15); } }
+@keyframes m-boing { 0%, 100% { transform: scaleY(1); } 30% { transform: scaleY(1.12); } 60% { transform: scaleY(0.94); } }
+
+/* Every-machine preview sheet */
+.gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.gal { display: grid; gap: 4px; padding: 4px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, 0.06); color: inherit; font: inherit; cursor: pointer; }
+.gal .machine { width: 100%; max-width: none; border-radius: 9px; }
+.gal small { font-size: 11px; font-weight: 800; line-height: 1.2; }
