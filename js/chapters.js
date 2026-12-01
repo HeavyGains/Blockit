@@ -3,8 +3,8 @@
 // and remembered, since the same chapter always generates the same levels.
 // Each chapter builds a machine (machines.js) with one part per level.
 
-import { CHAPTERS as HANDMADE } from './quest.js?v=77';
-import { generateChapter } from './levelgen.js?v=77';
+import { CHAPTERS as HANDMADE } from './quest.js?v=78';
+import { generateChapter } from './levelgen.js?v=78';
 
 // Raise this when the generator changes, so phones make the levels again.
 export const GEN_VERSION = 1;

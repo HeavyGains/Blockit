@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=77';
+} from './logic.js?v=78';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=77';
+} from './hex.js?v=78';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=77';
-import { MACHINES } from './machines.js?v=77';
+} from './quest.js?v=78';
+import { MACHINES } from './machines.js?v=78';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=77';
-import { online, queueScore, fetchBoard } from './online.js?v=77';
-import { sfx, unlock, setSoundOn } from './sound.js?v=77';
-import { startMagic } from './finale.js?v=77';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=77';
+} from './chapters.js?v=78';
+import { online, queueScore, fetchBoard } from './online.js?v=78';
+import { sfx, unlock, setSoundOn } from './sound.js?v=78';
+import { startMagic } from './finale.js?v=78';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=78';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1453,22 +1453,26 @@ function openCalendar() {
     }
     grid.append(b);
   }
+  // The machine gallery is hidden: tap the title 5 times quickly to open it.
+  const title = document.createElement('span');
+  title.textContent = `Advent calendar · ${done} of ${DOORS} machines running`;
+  let taps = 0, tapTimer = 0;
+  title.addEventListener('click', () => {
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { taps = 0; }, 2000);
+    if (++taps >= 5) { taps = 0; mapEl.hidden = true; openGallery(); }
+  });
   document.getElementById('qmap-head').replaceChildren(
     chapterChips('advent', id => openMap(id)),
-    `Advent calendar · ${done} of ${DOORS} machines running`,
+    title,
   );
   const note = document.createElement('p');
   note.className = 'hint small advent-note';
   note.textContent = today
     ? `Door ${today} opens today. Missed a day? Earlier doors stay open.`
     : new Date().getMonth() === 10 ? 'The first door opens on December 1.' : 'Every door is open. Missed one? Catch up any time.';
-  const peek = document.createElement('button');
-  peek.type = 'button';
-  peek.className = 'text-btn';
-  peek.textContent = '👀 Peek at every machine';
-  peek.addEventListener('click', () => { mapEl.hidden = true; openGallery(); });
   document.getElementById('qmap-tower').replaceChildren(grid);
-  document.getElementById('qmap-list').replaceChildren(note, peek);
+  document.getElementById('qmap-list').replaceChildren(note);
   mapEl.hidden = false;
 }
 
