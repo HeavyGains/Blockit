@@ -1453,22 +1453,26 @@ function openCalendar() {
     }
     grid.append(b);
   }
+  // The machine gallery is hidden: tap the title 5 times quickly to open it.
+  const title = document.createElement('span');
+  title.textContent = `Advent calendar · ${done} of ${DOORS} machines running`;
+  let taps = 0, tapTimer = 0;
+  title.addEventListener('click', () => {
+    clearTimeout(tapTimer);
+    tapTimer = setTimeout(() => { taps = 0; }, 2000);
+    if (++taps >= 5) { taps = 0; mapEl.hidden = true; openGallery(); }
+  });
   document.getElementById('qmap-head').replaceChildren(
     chapterChips('advent', id => openMap(id)),
-    `Advent calendar · ${done} of ${DOORS} machines running`,
+    title,
   );
   const note = document.createElement('p');
   note.className = 'hint small advent-note';
   note.textContent = today
     ? `Door ${today} opens today. Missed a day? Earlier doors stay open.`
     : new Date().getMonth() === 10 ? 'The first door opens on December 1.' : 'Every door is open. Missed one? Catch up any time.';
-  const peek = document.createElement('button');
-  peek.type = 'button';
-  peek.className = 'text-btn';
-  peek.textContent = '👀 Peek at every machine';
-  peek.addEventListener('click', () => { mapEl.hidden = true; openGallery(); });
   document.getElementById('qmap-tower').replaceChildren(grid);
-  document.getElementById('qmap-list').replaceChildren(note, peek);
+  document.getElementById('qmap-list').replaceChildren(note);
   mapEl.hidden = false;
 }
 
