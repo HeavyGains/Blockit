@@ -5,26 +5,26 @@ import {
   dealTrickTray, TRICK_CHANCE, TRICK_BONUS, playMove, gravityMove,
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
-  addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf,
-} from './logic.js?v=78';
+  addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
+} from './logic.js?v=79';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=78';
+} from './hex.js?v=79';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=78';
-import { MACHINES } from './machines.js?v=78';
+} from './quest.js?v=79';
+import { MACHINES } from './machines.js?v=79';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=78';
-import { online, queueScore, fetchBoard } from './online.js?v=78';
-import { sfx, unlock, setSoundOn } from './sound.js?v=78';
-import { startMagic } from './finale.js?v=78';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=78';
+} from './chapters.js?v=79';
+import { online, queueScore, fetchBoard } from './online.js?v=79';
+import { sfx, unlock, setSoundOn } from './sound.js?v=79';
+import { startMagic } from './finale.js?v=79';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=79';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -542,17 +542,17 @@ function cellPitch() {
   return { left: r.left + pad, top: r.top + pad, size: (r.width - pad * 2) / side() };
 }
 
-// Board row/col under the piece's top-left cell, rounded to the nearest cell.
+// Where the piece's top-left cell is over the board, in rows/cols, not rounded.
 function targetCell(x, y) {
   const { left, top, size } = cellPitch();
   const w = dragEl.offsetWidth, h = dragEl.offsetHeight;
   const px = x - w / 2, py = y - h - LIFT;
   if (hex()) return hexTarget(px, py, left, top, size);
-  return { row: Math.round((py - top) / size), col: Math.round((px - left) / size) };
+  return { fy: (py - top) / size, fx: (px - left) / size };
 }
 
-// Hex: where the piece's [0, 0] cell sits on screen, turned into the nearest
-// board cell (rounding in all 3 directions, so it picks the closest hexagon).
+// Hex: where the piece's [0, 0] cell sits, in board rows/cols (row = r + HR,
+// col = q + HR), not rounded.
 function hexTarget(px, py, left, top, size) {
   const minX = Math.min(...drag.piece.cells.map(([q, r]) => hexXY(q, r)[0]));
   // Top-left of the piece's [0, 0] cell, in cell widths from the board's corner.
@@ -560,19 +560,29 @@ function hexTarget(px, py, left, top, size) {
   // Undo buildCells' layout: y = (r + HR) * HEX_ROW, x = (q + HR) + (r + HR) / 2 - HR / 2.
   const fr = y / HEX_ROW - HR;
   const fq = x + HR / 2 - (fr + HR) / 2 - HR;
-  let q = Math.round(fq), r = Math.round(fr);
-  const s = Math.round(-fq - fr);
-  const dq = Math.abs(q - fq), dr = Math.abs(r - fr), ds = Math.abs(s + fq + fr);
-  if (dq > dr && dq > ds) q = -r - s; else if (dr > ds) r = -q - s;
-  return { row: r + HR, col: q + HR };
+  return { fy: fr + HR, fx: fq + HR };
+}
+
+// On screen distance, in cell widths, for a shift of dr rows and dc cols.
+// Hex rows are offset half a cell and are closer together.
+const hexGap = (dr, dc) => Math.hypot(dc + dr / 2, dr * HEX_ROW);
+
+// The spot the piece would land in: the nearest one it fits, within a cell.
+function dropSpot(x, y) {
+  const { fy, fx } = targetCell(x, y);
+  const fits = (row, col) => G.canPlace(board, drag.piece, row, col);
+  return nearestSpot(fy, fx, fits, hex() ? hexGap : Math.hypot);
 }
 
 function moveDrag(fx, fy) {
   const { x, y } = dragPoint(fx, fy);
   const w = dragEl.offsetWidth, h = dragEl.offsetHeight;
   dragEl.style.transform = `translate(${x - w / 2}px, ${y - h - LIFT}px)`;
-  const { row, col } = targetCell(x, y);
-  showGhost(drag.piece, row, col);
+  // Remember it, so the drop lands exactly where the ghost shows: a finger
+  // shifts a little as it lifts, which used to move the drop a cell.
+  drag.spot = dropSpot(x, y);
+  if (drag.spot) showGhost(drag.piece, drag.spot.row, drag.spot.col);
+  else clearGhost();
 }
 
 // ---------- Ghost preview ----------
@@ -620,14 +630,12 @@ trayEl.addEventListener('pointermove', e => {
 
 function endDrag(e, drop) {
   if (!drag || e.pointerId !== drag.pointerId) return;
-  const { index, piece, slot } = drag;
-  const at = dragPoint(e.clientX, e.clientY);
-  const { row, col } = targetCell(at.x, at.y);
+  const { index, piece, slot, spot } = drag;
   drag = null;
   clearGhost();
   dragEl.hidden = true;
   slot.classList.remove('lifted');
-  if (drop && G.canPlace(board, piece, row, col)) placePiece(index, piece, row, col);
+  if (drop && spot && G.canPlace(board, piece, spot.row, spot.col)) placePiece(index, piece, spot.row, spot.col);
 }
 
 trayEl.addEventListener('pointerup', e => endDrag(e, true));
