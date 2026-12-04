@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=80';
+} from './logic.js?v=81';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=80';
+} from './hex.js?v=81';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=80';
-import { MACHINES } from './machines.js?v=80';
+} from './quest.js?v=81';
+import { MACHINES } from './machines.js?v=81';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=80';
-import { online, queueScore, fetchBoard } from './online.js?v=80';
-import { sfx, unlock, setSoundOn } from './sound.js?v=80';
-import { startMagic } from './finale.js?v=80';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=80';
+} from './chapters.js?v=81';
+import { online, queueScore, fetchBoard } from './online.js?v=81';
+import { sfx, unlock, setSoundOn } from './sound.js?v=81';
+import { startMagic } from './finale.js?v=81';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=81';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -651,6 +651,7 @@ function placePiece(index, piece, row, col) {
   drawBoard();
   seamGlow(piece, row, col);
   landFx(piece, row, col, G.count(lines) > 0);
+  fuseFx(piece, row, col);
   sfx.place();
   haptic.place();
   const flip = gravity() && piece.special?.s === 'flip';
@@ -756,6 +757,110 @@ function landFx(piece, row, col, clearing) {
   void boardEl.offsetWidth;
   boardEl.classList.add('thud');
   setTimeout(() => boardEl.classList.remove('thud'), 200);
+}
+
+// A sparking fuse runs once around the placed piece's outline: a white-hot
+// head throws golden sparks and leaves a glowing trail in the piece's color,
+// which fades once the fuse is round. Decoration only: play never waits.
+const FUSE_MS = 480;
+function fuseFx(piece, row, col) {
+  boardEl.querySelectorAll('.fuse, .fusefx').forEach(el => el.remove());
+  const loops = pieceOutline(G.spots(piece, row, col));
+  if (!loops.length) return;
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.classList.add('fuse');
+  svg.setAttribute('width', boardEl.offsetWidth);
+  svg.setAttribute('height', boardEl.offsetHeight);
+  svg.style.setProperty('--sg', `var(--c${piece.color})`);
+  const fx = document.createElement('div');
+  fx.className = 'fusefx';
+  const runs = loops.map(pts => {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('d', `M${pts.map(p => `${p.x},${p.y}`).join('L')}Z`);
+    path.setAttribute('class', 'trail');
+    const core = path.cloneNode();
+    core.setAttribute('class', 'core');
+    svg.append(path, core);
+    const head = document.createElement('b');
+    fx.append(head);
+    return { path, core, head, len: path.getTotalLength() };
+  });
+  runs.forEach(r => [r.path, r.core].forEach(el => { el.style.strokeDasharray = `${r.len} ${r.len}`; el.style.strokeDashoffset = r.len; }));
+  boardEl.append(svg, fx);
+  const size = cellSize();
+  const t0 = performance.now();
+  let last = t0;
+  const step = now => {
+    if (!svg.isConnected) { fx.remove(); return; }
+    const t = Math.min(1, (now - t0) / FUSE_MS);
+    const e = 1 - (1 - t) * (1 - t) * 0.35 - 0.65 * (1 - t); // quick start, steady run
+    for (const r of runs) {
+      const at = r.path.getPointAtLength(r.len * e);
+      r.path.style.strokeDashoffset = r.core.style.strokeDashoffset = r.len * (1 - e);
+      r.head.style.transform = `translate(${at.x}px, ${at.y}px)`;
+      const n = Math.max(1, Math.round((now - last) / 9));
+      for (let k = 0; k < n && t < 1; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const d = size * (0.2 + Math.random() * 0.45);
+        const bit = document.createElement('i');
+        bit.style.left = `${at.x}px`;
+        bit.style.top = `${at.y}px`;
+        bit.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+        bit.style.setProperty('--dy', `${Math.sin(a) * d + size * 0.15}px`);
+        if (Math.random() < 0.4) bit.className = 'k';
+        fx.append(bit);
+        setTimeout(() => bit.remove(), 300);
+      }
+    }
+    last = now;
+    if (t < 1) requestAnimationFrame(step);
+    else {
+      svg.classList.add('done');
+      fx.classList.add('done');
+      setTimeout(() => { svg.remove(); fx.remove(); }, 420);
+    }
+  };
+  requestAnimationFrame(step);
+}
+
+// The outside edge of a group of board cells, as closed loops of points (px).
+// Edges two cells share are inside the piece and dropped; the rest are joined
+// end to end. Works for square and hex cells.
+function pieceOutline(spots) {
+  const verts = [];
+  const vid = (x, y) => {
+    let i = verts.findIndex(v => Math.abs(v.x - x) < 2.5 && Math.abs(v.y - y) < 2.5);
+    if (i < 0) { verts.push({ x, y }); i = verts.length - 1; }
+    return i;
+  };
+  const edges = new Map();
+  for (const [r, c] of spots) {
+    const el = cells[r * side() + c];
+    const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;
+    const poly = hex()
+      ? [[x + w / 2, y], [x + w, y + h / 4], [x + w, y + h * 3 / 4], [x + w / 2, y + h], [x, y + h * 3 / 4], [x, y + h / 4]]
+      : [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    const ids = poly.map(([px, py]) => vid(px, py));
+    ids.forEach((a, i) => {
+      const b = ids[(i + 1) % ids.length];
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      if (edges.has(key)) edges.delete(key); else edges.set(key, [a, b]);
+    });
+  }
+  const next = new Map();
+  for (const [a, b] of edges.values()) { if (!next.has(a)) next.set(a, b); }
+  const loops = [];
+  const used = new Set();
+  // Start each loop at its top-left corner, so the fuse lights where the eye starts.
+  const starts = [...next.keys()].sort((a, b) => (verts[a].y - verts[b].y) || (verts[a].x - verts[b].x));
+  for (const s of starts) {
+    if (used.has(s)) continue;
+    const loop = [];
+    let v = s;
+    while (v !== undefined && !used.has(v)) { used.add(v); loop.push(verts[v]); v = next.get(v); }
+    if (loop.length > 2) loops.push(loop);
+  }
+  return loops;
 }
 
 // Middle of a placed piece on the board, in px: where its clear ripples from.
