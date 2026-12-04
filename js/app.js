@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=79';
+} from './logic.js?v=80';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=79';
+} from './hex.js?v=80';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=79';
-import { MACHINES } from './machines.js?v=79';
+} from './quest.js?v=80';
+import { MACHINES } from './machines.js?v=80';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=79';
-import { online, queueScore, fetchBoard } from './online.js?v=79';
-import { sfx, unlock, setSoundOn } from './sound.js?v=79';
-import { startMagic } from './finale.js?v=79';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=79';
+} from './chapters.js?v=80';
+import { online, queueScore, fetchBoard } from './online.js?v=80';
+import { sfx, unlock, setSoundOn } from './sound.js?v=80';
+import { startMagic } from './finale.js?v=80';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=80';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -650,6 +650,7 @@ function placePiece(index, piece, row, col) {
   const lines = G.fullLines(board);
   drawBoard();
   seamGlow(piece, row, col);
+  landFx(piece, row, col, G.count(lines) > 0);
   sfx.place();
   haptic.place();
   const flip = gravity() && piece.special?.s === 'flip';
@@ -708,6 +709,53 @@ function seamGlow(piece, row, col) {
   }
   boardEl.appendChild(svg);
   setTimeout(() => svg.remove(), SEAM_MS);
+}
+
+// A placed piece lands with a bit of pizzazz: its blocks drop in a touch big
+// and squash into place one after another, sparkles of its color fly off its
+// outer edges, and (when nothing clears) the board gives a small thud. About
+// 300ms, so play never waits. Plays even with reduced motion on, like finales.
+const LAND_MS = 320;
+function landFx(piece, row, col, clearing) {
+  const spots = G.spots(piece, row, col);
+  const pts = spots.map(([r, c]) => cellCenter(r, c));
+  const o = { x: pts.reduce((a, p) => a + p.x, 0) / pts.length, y: pts.reduce((a, p) => a + p.y, 0) / pts.length };
+  const far = Math.max(...pts.map(p => Math.hypot(p.x - o.x, p.y - o.y)), 1);
+  spots.forEach(([r, c], i) => {
+    const el = cells[r * side() + c];
+    el.classList.remove('land');
+    void el.offsetWidth;
+    el.style.setProperty('--ld', `${Math.round(Math.hypot(pts[i].x - o.x, pts[i].y - o.y) / far * 50)}ms`);
+    el.classList.add('land');
+    setTimeout(() => el.classList.remove('land'), LAND_MS + 60);
+  });
+  boardEl.querySelectorAll('.landfx').forEach(el => el.remove());
+  const fx = document.createElement('div');
+  fx.className = 'landfx';
+  fx.style.color = getComputedStyle(cells[spots[0][0] * side() + spots[0][1]]).getPropertyValue('--k').trim() || '#fff';
+  const size = cellSize();
+  const per = spots.length > 4 ? 1 : 2;
+  pts.forEach(p => {
+    const dx = p.x - o.x, dy = p.y - o.y, len = Math.hypot(dx, dy);
+    for (let k = 0; k < per; k++) {
+      const a = (len < 2 ? Math.random() * Math.PI * 2 : Math.atan2(dy, dx) + (Math.random() - 0.5) * 1.6);
+      const d = size * (0.45 + Math.random() * 0.5);
+      const bit = document.createElement('i');
+      bit.style.left = `${p.x + Math.cos(a) * size * 0.35}px`;
+      bit.style.top = `${p.y + Math.sin(a) * size * 0.35}px`;
+      bit.style.setProperty('--s', `${size * (0.1 + Math.random() * 0.08)}px`);
+      bit.style.setProperty('--dx', `${Math.cos(a) * d}px`);
+      bit.style.setProperty('--dy', `${Math.sin(a) * d}px`);
+      fx.append(bit);
+    }
+  });
+  boardEl.appendChild(fx);
+  setTimeout(() => fx.remove(), LAND_MS + 100);
+  if (clearing) return; // the clear gives the board its own knock
+  boardEl.classList.remove('thud');
+  void boardEl.offsetWidth;
+  boardEl.classList.add('thud');
+  setTimeout(() => boardEl.classList.remove('thud'), 200);
 }
 
 // Middle of a placed piece on the board, in px: where its clear ripples from.

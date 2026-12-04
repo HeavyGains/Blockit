@@ -795,6 +795,35 @@ html[data-style] .pop.boom small { color: #ff6d00; text-shadow: 0 1px 0 rgba(0, 
 }
 @media (prefers-reduced-motion: reduce) { .seams { animation-duration: 400ms; } }
 
+/* A piece landing: each block drops in big and bright, squashes, settles.
+   Sparkles of the piece's color fly off it. No reduced-motion override:
+   it's short, and Jason wants it on his phone too. */
+.cell.land { z-index: 2; animation: land 280ms cubic-bezier(0.3, 0.7, 0.4, 1) var(--ld, 0ms) both; }
+@keyframes land {
+  0% { transform: scale(1.22); filter: brightness(1.6); }
+  45% { transform: scale(0.9, 0.86); filter: brightness(1.25); }
+  72% { transform: scale(1.04); filter: brightness(1.05); }
+  100% { transform: scale(1); filter: none; }
+}
+.landfx { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; }
+.landfx i {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 1px currentColor, 0 0 8px 2px currentColor;
+  animation: landspark 320ms ease-out forwards;
+}
+@keyframes landspark {
+  0% { transform: translate(0, 0) scale(1.3); opacity: 1; }
+  70% { opacity: 0.9; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+}
+.board.thud { animation: thud 180ms ease-out; }
+@keyframes thud { 30% { transform: translateY(2px) scale(0.997); } }
+
 .shards { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 6; pointer-events: none; }
 .shards i {
   position: absolute;
