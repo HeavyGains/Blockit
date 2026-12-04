@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=81';
+} from './logic.js?v=82';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=81';
+} from './hex.js?v=82';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=81';
-import { MACHINES } from './machines.js?v=81';
+} from './quest.js?v=82';
+import { MACHINES } from './machines.js?v=82';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=81';
-import { online, queueScore, fetchBoard } from './online.js?v=81';
-import { sfx, unlock, setSoundOn } from './sound.js?v=81';
-import { startMagic } from './finale.js?v=81';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=81';
+} from './chapters.js?v=82';
+import { online, queueScore, fetchBoard } from './online.js?v=82';
+import { sfx, unlock, setSoundOn } from './sound.js?v=82';
+import { startMagic } from './finale.js?v=82';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=82';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -762,7 +762,7 @@ function landFx(piece, row, col, clearing) {
 // A sparking fuse runs once around the placed piece's outline: a white-hot
 // head throws golden sparks and leaves a glowing trail in the piece's color,
 // which fades once the fuse is round. Decoration only: play never waits.
-const FUSE_MS = 480;
+const FUSE_MS = 384; // 25% faster than the first 480ms, per Jason
 function fuseFx(piece, row, col) {
   boardEl.querySelectorAll('.fuse, .fusefx').forEach(el => el.remove());
   const loops = pieceOutline(G.spots(piece, row, col));
