@@ -821,6 +821,30 @@ html[data-style] .pop.boom small { color: #ff6d00; text-shadow: 0 1px 0 rgba(0, 
   70% { opacity: 0.9; }
   100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
 }
+/* The fuse: a glowing trail in the piece's color, a white-hot head, and
+   golden sparks spraying off it. Plays even with reduced motion on. */
+.fuse { position: absolute; left: 0; top: 0; z-index: 6; pointer-events: none; overflow: visible; }
+.fuse .trail { fill: none; stroke: var(--sg, #fff); stroke-width: 3; stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px var(--sg, #fff)) drop-shadow(0 0 6px var(--sg, #fff)); }
+.fuse .core { fill: none; stroke: #fff; stroke-width: 1.5; stroke-linejoin: round; opacity: 0.95; }
+.fuse.done { transition: opacity 400ms ease-out; opacity: 0; }
+.fusefx { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 7; pointer-events: none; }
+.fusefx b {
+  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px 2px #fff6c2, 0 0 10px 4px #ffb300, 0 0 18px 6px rgba(255, 120, 0, 0.6);
+}
+.fusefx.done b { transition: opacity 150ms; opacity: 0; }
+.fusefx i {
+  position: absolute; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%;
+  background: #fff3b0; box-shadow: 0 0 3px 1px #ffb300;
+  animation: fusespark 280ms ease-out forwards;
+}
+.fusefx i.k { background: #fff; box-shadow: 0 0 3px 1px #ff7a00; }
+@keyframes fusespark {
+  0% { transform: translate(0, 0) scale(1.2); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0.3); opacity: 0; }
+}
 .board.thud { animation: thud 180ms ease-out; }
 @keyframes thud { 30% { transform: translateY(2px) scale(0.997); } }
 
