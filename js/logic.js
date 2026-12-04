@@ -70,6 +70,23 @@ export function canPlace(board, piece, row, col) {
   });
 }
 
+// Snapping a dragged piece: (fy, fx) is where the piece's top-left sits, in
+// board rows/cols, not rounded. Returns the closest { row, col } where
+// fits(row, col) is true, if it is within `reach` cells, else null. So a piece
+// dropped a little off, or a little over another block, still lands in the
+// nearest spot it fits. gap(dr, dc) measures distance (Hex passes its own).
+export const SNAP_REACH = 1;
+export function nearestSpot(fy, fx, fits, gap = Math.hypot, reach = SNAP_REACH) {
+  let best = null, bestGap = Infinity;
+  for (let row = Math.floor(fy) - 1; row <= Math.ceil(fy) + 1; row++) {
+    for (let col = Math.floor(fx) - 1; col <= Math.ceil(fx) + 1; col++) {
+      const d = gap(row - fy, col - fx);
+      if (d <= reach && d < bestGap && fits(row, col)) { best = { row, col }; bestGap = d; }
+    }
+  }
+  return best;
+}
+
 // Returns a new board with the piece placed. Call canPlace first.
 // A piece may carry one special cell: piece.special = { i, s } where i is the
 // index into piece.cells and s is the kind. That cell is stored as { c, s }.
