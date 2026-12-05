@@ -4,7 +4,7 @@
 // fountains blocks). startMagic() returns stop(), called when the player
 // taps Continue. No DOM outside the overlay is touched.
 
-import { sfx } from './sound.js?v=81';
+import { sfx } from './sound.js?v=82';
 
 const FIRE = ['#ffd34d', '#ff4d5e', '#4ade80', '#ffffff', '#60a5fa', '#f472b6', '#c084fc'];
 const GOLD = ['#ffd34d', '#fff3b0', '#ffe27a', '#ffffff'];
