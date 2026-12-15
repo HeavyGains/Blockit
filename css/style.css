@@ -1410,3 +1410,33 @@ body.questing main { gap: 12px; }
 .tap-haptic { position: absolute; inset: 0; border-radius: inherit; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .tap-haptic input { position: absolute; width: 1px; height: 1px; margin: 0; visibility: hidden; }
 .no-haptics .tap-haptic, button:disabled > .tap-haptic { display: none; }
+
+/* ---------- Game sheet fits one screen (v83) ---------- */
+#modes .sheet { padding: 14px 14px 10px; }
+#modes .sheet h2 { margin: 0 0 4px; font-size: 22px; }
+#modelist { gap: 6px; margin: 4px 0 8px; }
+/* Mode cards: small picture beside the name, not above it. */
+#modelist .mode-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 6px;
+}
+#modelist .mode-btn .mode-pic { --s: 9px; margin: 0; padding: 4px; flex: none; }
+#modelist .mode-btn .mode-pic.hx { padding: 3px 3px 4px; }
+#modelist .mode-btn b { font-size: 15px; line-height: 1.1; }
+#modelist .mode-btn.wide .mode-pic { --s: 8px; }
+/* Four switches as a 2x2 grid. */
+#modes .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
+#modes .toggle-btn { margin: 0; padding: 8px 10px; font-size: 14px; gap: 4px; }
+#modes .toggle-btn span { white-space: nowrap; }
+#modes .hint.small { margin: 0 0 8px; }
+#modes .primary-btn { padding: 11px 20px; }
+#modes .sheet-links { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 2px; }
+#modes .sheet-links .text-btn { padding: 8px 10px; }
+#modes .levels-head { margin: 0 0 4px; }
+#modes .levels-about { margin: 4px 0 2px; }
+#modes .levels .chips { margin: 0 0 6px; }
+#modes #qmap-open { padding: 4px 12px 8px; }
+#modes .version { margin: 0; }
