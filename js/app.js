@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=83';
+} from './logic.js?v=84';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=83';
+} from './hex.js?v=84';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=83';
-import { MACHINES } from './machines.js?v=83';
+} from './quest.js?v=84';
+import { MACHINES } from './machines.js?v=84';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=83';
-import { online, queueScore, fetchBoard } from './online.js?v=83';
-import { sfx, unlock, setSoundOn } from './sound.js?v=83';
-import { startMagic } from './finale.js?v=83';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=83';
+} from './chapters.js?v=84';
+import { online, queueScore, fetchBoard } from './online.js?v=84';
+import { sfx, unlock, setSoundOn } from './sound.js?v=84';
+import { startMagic } from './finale.js?v=84';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=84';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -49,6 +49,7 @@ const streakEl = document.getElementById('streak');
 const bestEl = document.getElementById('best');
 const whoEl = document.getElementById('who');
 const modeTagEl = document.getElementById('modetag');
+const modeNameEl = document.getElementById('modename');
 const bestLabelEl = document.querySelector('.best-label');
 const goalsEl = document.getElementById('goals');
 
@@ -444,9 +445,9 @@ function drawScore() {
   bestEl.textContent = best().toLocaleString();
   bestLabelEl.firstChild.textContent = quest() ? '★ ' : 'Best ';
   if (quest()) bestEl.textContent = String(totalStars());
-  modeTagEl.textContent = quest() ? `Quest ${qs ? qs.id : ''} ▾` : daily()
-    ? `${duelName(variant())} ▾`
-    : `${MODES.find(m => m.id === mode).name}${specials ? ' · Specials' : ''} ▾`;
+  modeNameEl.textContent = quest() ? `Quest ${qs ? qs.id : ''}` : daily()
+    ? duelName(variant())
+    : `${MODES.find(m => m.id === mode).name}${specials ? ' 💣' : ''}`;
 }
 
 function draw() {
