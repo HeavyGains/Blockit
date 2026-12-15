@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=85';
+} from './logic.js?v=86';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=85';
+} from './hex.js?v=86';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=85';
-import { MACHINES } from './machines.js?v=85';
+} from './quest.js?v=86';
+import { MACHINES } from './machines.js?v=86';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=85';
-import { online, queueScore, fetchBoard } from './online.js?v=85';
-import { sfx, unlock, setSoundOn } from './sound.js?v=85';
-import { startMagic } from './finale.js?v=85';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=85';
+} from './chapters.js?v=86';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=86';
+import { sfx, unlock, setSoundOn } from './sound.js?v=86';
+import { startMagic } from './finale.js?v=86';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=86';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1467,6 +1467,8 @@ function newGame() {
   }
   saveGame();
   draw();
+  // For the Popular tab: which style and mode each new game is played in.
+  queuePlay({ player, style: currentStyle(), mode: daily() ? duelId(variant()) : variant() });
 }
 
 againBtn.addEventListener('click', () => {
@@ -2115,6 +2117,13 @@ const BOARD_KINDS = [
   { id: 'today', name: 'Duel today' },
   { id: 'duel', name: 'Duel best' },
 ];
+const POPULAR = { id: 'popular', name: '📊 Popular' };
+const POP_KINDS = [
+  { id: 'style', name: 'Styles' },
+  { id: 'mode', name: 'Modes' },
+];
+let popKind = 'style';
+let popular = null; // play counts from the server
 let boardGame = 'classic';
 let boardKind = 'best';
 let onlineBoard = null; // last scores fetched from the server
@@ -2146,8 +2155,46 @@ function chipRow(el, list, current, pick) {
   }));
 }
 
+// 'Classic ✦', 'Gravity Duel', 'Quest' for a mode id from the play log.
+function modeLabel(id) {
+  if (id.startsWith('daily')) return duelName(id.replace(/^daily-?/, '') || 'classic');
+  const g = BOARD_GAMES.find(b => b.id === id);
+  return g ? g.name : id === 'quest' ? 'Quest' : id;
+}
+
+function drawPopular() {
+  chipRow(document.getElementById('scorekinds'), POP_KINDS, popKind, id => { popKind = id; });
+  const rows = (popular || []).filter(r => r.kind === popKind);
+  const list = document.getElementById('scorelist');
+  if (!rows.length) {
+    const li = document.createElement('li');
+    li.className = 'empty';
+    li.textContent = popular ? 'No games counted yet' : 'Needs the online scoreboard';
+    list.replaceChildren(li);
+  } else {
+    list.replaceChildren(...rows.map((r, i) => {
+      const li = document.createElement('li');
+      const rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = String(i + 1);
+      const who = document.createElement('span');
+      who.className = 'who-name';
+      who.textContent = popKind === 'style' ? (STYLES.find(st => st.id === r.name)?.name || r.name) : modeLabel(r.name);
+      const pts = document.createElement('b');
+      pts.textContent = r.plays.toLocaleString();
+      const wk = document.createElement('small');
+      wk.className = 'week';
+      wk.textContent = r.week ? `+${r.week} this week` : '';
+      li.append(rank, who, wk, pts);
+      return li;
+    }));
+  }
+  document.getElementById('scorenote').textContent = boardNote || 'Games started, everyone on every phone. Counting since Dec 15.';
+}
+
 function drawScoreboard() {
-  chipRow(document.getElementById('scoretabs'), BOARD_GAMES, boardGame, id => { boardGame = id; });
+  chipRow(document.getElementById('scoretabs'), [...BOARD_GAMES, POPULAR], boardGame, id => { boardGame = id; });
+  if (boardGame === POPULAR.id) { drawPopular(); return; }
   chipRow(document.getElementById('scorekinds'), BOARD_KINDS, boardKind, id => { boardKind = id; });
   const rows = tabScores(boardGame, boardKind);
   const medals = ['👑', '🥈', '🥉'];
@@ -2184,6 +2231,7 @@ async function refreshOnline() {
   try {
     onlineBoard = await fetchBoard(dayKey());
     boardNote = '';
+    popular = await fetchPopular().catch(() => popular); // fine if the plays table isn't there yet
   } catch {
     boardNote = "Couldn't reach the online scores. Showing this phone.";
   }
