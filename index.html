@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=82">
-  <link rel="stylesheet" href="css/styles.css?v=82">
+  <link rel="stylesheet" href="css/style.css?v=83">
+  <link rel="stylesheet" href="css/styles.css?v=83">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -126,30 +126,33 @@
     <div class="sheet">
       <h2>Game</h2>
       <div id="modelist" class="modelist"></div>
-      <div id="levels" class="levels" hidden></div>
-      <button id="qmap-open" class="text-btn" type="button">🗺️ Quest map</button>
-      <button id="specials" class="toggle-btn" type="button" aria-pressed="false">
-        <span>Special blocks 💣 🪨 ⭐</span><b>Off</b>
-      </button>
-      <button id="duel" class="toggle-btn" type="button" aria-pressed="false">
-        <span>Daily Duel 📅</span><b>Off</b>
-      </button>
-      <button id="sound" class="toggle-btn" type="button" aria-pressed="true">
-        <span>Sound 🔊</span><b>On</b>
-      </button>
-      <button id="haptics" class="toggle-btn" type="button" aria-pressed="true">
-        <span>Haptics 📳</span><b>On</b>
-      </button>
-      <p id="modes-hint" class="hint small">Each mode, with or without specials, keeps its own game and best. Daily Duel: same pieces for everyone today, one try each.</p>
+      <div id="levels" class="levels" hidden><button id="qmap-open" class="text-btn" type="button">🗺️ Quest map</button></div>
+      <div class="toggles">
+        <button id="specials" class="toggle-btn" type="button" aria-pressed="false" aria-label="Special blocks">
+          <span>Specials 💣</span><b>Off</b>
+        </button>
+        <button id="duel" class="toggle-btn" type="button" aria-pressed="false" aria-label="Daily Duel">
+          <span>Duel 📅</span><b>Off</b>
+        </button>
+        <button id="sound" class="toggle-btn" type="button" aria-pressed="true" aria-label="Sound">
+          <span>Sound 🔊</span><b>On</b>
+        </button>
+        <button id="haptics" class="toggle-btn" type="button" aria-pressed="true" aria-label="Haptics">
+          <span>Haptics 📳</span><b>On</b>
+        </button>
+      </div>
+      <p id="modes-hint" class="hint small" hidden>Daily Duel: same pieces for everyone today, one try each.</p>
       <button id="start" class="primary-btn" type="button">Start</button>
-      <button id="newgame" class="text-btn" type="button">New game</button>
-      <button id="scores-open" class="text-btn" type="button">🏆 Scoreboard</button>
-      <button id="modes-close" class="text-btn" type="button">Close</button>
+      <div class="sheet-links">
+        <button id="newgame" class="text-btn" type="button">New game</button>
+        <button id="scores-open" class="text-btn" type="button">🏆 Scores</button>
+        <button id="modes-close" class="text-btn" type="button">Close</button>
+      </div>
       <p id="version" class="version"></p>
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=82"></script>
+  <script type="module" src="js/app.js?v=83"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>
