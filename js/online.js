@@ -1,7 +1,7 @@
 // Online scoreboard: sends scores to a small Supabase table and reads the
 // best per player and mode back. Scores wait in an outbox (saved on the phone)
 // until they're sent, so playing offline loses nothing.
-import { ONLINE } from './config.js?v=85';
+import { ONLINE } from './config.js?v=86';
 
 export const online = () => Boolean(ONLINE.url && ONLINE.key);
 
@@ -35,6 +35,9 @@ function scheduleFlush(ms = 4000) {
 }
 
 export async function flush() {
+  if (online() && readPlays().length) {
+    try { await flushPlays(); } catch { scheduleFlush(30000); }
+  }
   const list = read();
   if (!online() || !list.length) return;
   try {
@@ -86,6 +89,39 @@ export async function fetchBoard(day) {
   return { bests, today: todayBest };
 }
 
+// ---------- Popular styles and modes ----------
+// One row per game started: { player, style, mode }. They wait in their own
+// outbox, like scores. Until the plays table exists on the server they just
+// wait (the newest 300 are kept).
+const PLAYS = 'blockit.plays.outbox';
+const readPlays = () => { try { return JSON.parse(localStorage.getItem(PLAYS)) || []; } catch { return []; } };
+const writePlays = list => { try { localStorage.setItem(PLAYS, JSON.stringify(list.slice(-300))); } catch { /* full or private */ } };
+
+export function queuePlay(entry) {
+  if (!online()) return;
+  writePlays([...readPlays(), entry]);
+  scheduleFlush();
+}
+
+async function flushPlays() {
+  const list = readPlays();
+  if (!online() || !list.length) return;
+  const res = await fetch(`${ONLINE.url}/rest/v1/plays`, {
+    method: 'POST', headers: headers({ Prefer: 'return=minimal' }), body: JSON.stringify(list),
+  });
+  if (!res.ok) throw new Error(res.status);
+  writePlays(readPlays().slice(list.length)); // keep anything queued meanwhile
+}
+
+// [{ kind: 'style' | 'mode', name, plays, week }], most played first.
+export async function fetchPopular() {
+  if (!online()) return null;
+  await flush();
+  const res = await fetch(`${ONLINE.url}/rest/v1/play_counts?select=kind,name,plays,week&order=plays.desc`, { headers: headers() });
+  if (!res.ok) throw new Error(res.status);
+  return res.json();
+}
+
 // Send whatever is waiting when the app goes to the background.
-addEventListener('pagehide', () => { if (read().length) flush(); });
+addEventListener('pagehide', () => { if (read().length || readPlays().length) flush(); });
 if (online()) scheduleFlush(1500);

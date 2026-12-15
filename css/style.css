@@ -1487,3 +1487,4 @@ body.questing main { gap: 12px; }
 .top .best { grid-area: player; justify-self: start; align-items: flex-start; padding: 4px 8px 4px 0; }
 .top .scorebox { grid-area: score; line-height: 1.1; }
 .top .modename { margin-top: 0; }
+.scorelist .week { font-size: 12px; color: var(--muted); white-space: nowrap; }
