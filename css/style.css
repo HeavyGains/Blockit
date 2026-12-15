@@ -1440,3 +1440,20 @@ body.questing main { gap: 12px; }
 #modes .levels .chips { margin: 0 0 6px; }
 #modes #qmap-open { padding: 4px 12px 8px; }
 #modes .version { margin: 0; }
+
+/* Menu button under the score: a clear pill, easy to tap (v84). */
+.modetag {
+  margin: 2px auto 0;
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--text);
+  background: rgba(128, 128, 128, 0.14);
+  border: 2px solid rgba(128, 128, 128, 0.4);
+  border-radius: 999px;
+  padding: 5px 16px;
+  min-height: 36px;
+}
+.modetag:active { transform: scale(0.96); }
+.modename { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; color: var(--muted); white-space: nowrap; }
