@@ -6,8 +6,8 @@
 
 import {
   SIZE, PIECES, COLORS, emptyBoard, canPlace, place, fullLines, dealTray, seededRng, fitsAnywhere,
-} from './logic.js?v=87';
-import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=87';
+} from './logic.js?v=91';
+import { newQuest, useSet, playQuestMove, questStatus, spotsFor } from './quest.js?v=91';
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -121,7 +121,8 @@ function scatter(board, rng, pieces, rows = 5) {
   return b;
 }
 
-// Put `n` specials ('G' or 'S') on empty cells, at most two per row.
+// Put `n` specials ('G' or 'S') on empty cells, at most two per row and
+// never completing a line.
 function sprinkle(board, rng, n, kind) {
   const b = board.map(line => line.slice());
   const perRow = Array(SIZE).fill(0);
@@ -129,6 +130,8 @@ function sprinkle(board, rng, n, kind) {
     const r = Math.floor(rng() * SIZE), c = Math.floor(rng() * SIZE);
     if (b[r][c] !== null || perRow[r] >= 2) continue;
     b[r][c] = kind;
+    const lines = fullLines(b);
+    if (lines.rows.length || lines.cols.length) { b[r][c] = null; continue; }
     perRow[r]++;
     k++;
   }

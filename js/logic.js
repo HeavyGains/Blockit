@@ -19,6 +19,8 @@ const SHAPES = {
   bar5h: ['#####'],
   bar5v: ['#', '#', '#', '#', '#'],
   sq2: ['##', '##'],
+  rect23h: ['###', '###'],
+  rect23v: ['##', '##', '##'],
   sq3: ['###', '###', '###'],
   corner1: ['##', '#.'],
   corner2: ['##', '.#'],
@@ -405,6 +407,7 @@ export const MODES = [
   { id: 'gravity', name: 'Gravity', about: 'After a clear, blocks fall down. Set off chain reactions!' },
   { id: 'hex', name: 'Hex', about: 'A hexagon board. Lines clear 3 ways.' },
   { id: 'hexgravity', name: 'Hex Gravity', about: 'Hex, but after a clear, blocks pour down like sand. Chain reactions!' },
+  { id: 'jackpot', name: 'Jackpot', about: 'Clear coins into the piggy bank until it bursts!' },
   { id: 'quest', name: 'Quest', about: 'Levels with goals: collect gems, break stones, beat the sets. Earn stars.' },
 ];
 
