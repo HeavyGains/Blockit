@@ -60,8 +60,12 @@ everyone. The first run sends the phone's existing bests.
 
 Jackpot: Classic rules, but about half the pieces carry a gold coin. Clearing a
 coin drops it in the piggy bank. The bank can burst after any deposit, likelier
-as it fills, and always at 12 coins; it pays 200 per coin. No specials or Duels
-here. Rules in `js/jackpot.js`, the bank's look in `js/bank.js`. For testing,
+as it fills, and always at 12 coins. A burst starts a Coin Storm on the player's
+own board: coins land in open squares and lock, there are 3 spins, and any new
+coin resets them to 3. Lines finished by blocks and coins clear at once and pay
+500 plus double their coins; the coins left at the end pay out one by one. The
+storm is decided and saved before it plays. No specials or Duels here. Rules in
+`js/jackpot.js`, the bank's look in `js/bank.js`, the storm's in `js/storm.js`. For testing,
 `?bank=10` opens Jackpot with 10 coins banked and a line ready to clear;
 nothing from that link is saved or sent.
 
