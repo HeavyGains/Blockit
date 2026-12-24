@@ -58,6 +58,13 @@ and anon public key in `js/config.js`. New bests and finished Duels are then
 sent (`js/online.js`, with an outbox for offline play), and the board shows
 everyone. The first run sends the phone's existing bests.
 
+Jackpot: Classic rules, but about half the pieces carry a gold coin. Clearing a
+coin drops it in the piggy bank. The bank can burst after any deposit, likelier
+as it fills, and always at 12 coins; it pays 200 per coin. No specials or Duels
+here. Rules in `js/jackpot.js`, the bank's look in `js/bank.js`. For testing,
+`?bank=10` opens Jackpot with 10 coins banked and a line ready to clear;
+nothing from that link is saved or sent.
+
 ## Run it
 
     npm run dev     # http://localhost:5173

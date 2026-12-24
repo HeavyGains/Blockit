@@ -1069,8 +1069,6 @@ body.questing main { gap: 12px; }
 @keyframes gemglint { 50% { filter: brightness(1.35); } }
 @media (prefers-reduced-motion: reduce) { .cell[data-s="gem"]::before { animation: none; } }
 
-/* Game sheet: Quest is a wide card under the four modes. */
-#modelist .mode-btn.wide { grid-column: 1 / -1; }
 .mode-pic i.gem { background: linear-gradient(135deg, #cffafe, #22d3ee 45%, #0e7490); transform: rotate(45deg) scale(0.75); }
 .mode-pic i.stone { background: #8b919b; }
 
@@ -1426,7 +1424,6 @@ body.questing main { gap: 12px; }
 #modelist .mode-btn .mode-pic { --s: 9px; margin: 0; padding: 4px; flex: none; }
 #modelist .mode-btn .mode-pic.hx { padding: 3px 3px 4px; }
 #modelist .mode-btn b { font-size: 15px; line-height: 1.1; }
-#modelist .mode-btn.wide .mode-pic { --s: 8px; }
 /* Four switches as a 2x2 grid. */
 #modes .toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 8px; }
 #modes .toggle-btn { margin: 0; padding: 8px 10px; font-size: 14px; gap: 4px; }
@@ -1488,3 +1485,60 @@ body.questing main { gap: 12px; }
 .top .scorebox { grid-area: score; line-height: 1.1; }
 .top .modename { margin-top: 0; }
 .scorelist .week { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* ---------- Jackpot (v88) ---------- */
+/* Room for the piggy bank above the board, like Quest's goal bar. */
+body.banking { --cell: min(11.7vw, 58px, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 356px) / 8)); }
+body.banking main { gap: 10px; }
+
+/* A gold coin, the same in every style. */
+.cell[data-s="coin"]::before, .flycoin, .coin-dot, .mode-pic i.coin {
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.95) 0 9%, transparent 22%),
+    radial-gradient(circle, #ffd84d 0 48%, #c98a06 50% 57%, #ffc933 59%);
+  box-shadow: 0 0 0 1.5px #8a5a00, 0 2px 3px rgba(0, 0, 0, 0.4);
+}
+.cell[data-s="coin"]::before { content: ''; inset: 20%; }
+
+.bank { display: flex; align-items: center; gap: 14px; width: calc(var(--cell) * 8 + 8px); height: 62px; }
+.bank[hidden] { display: none; }
+.pig {
+  height: 58px;
+  width: 76px;
+  flex: none;
+  overflow: visible;
+  transform-origin: 50% 90%;
+  transform: scale(calc(0.8 + var(--fill, 0) * 0.35), calc(0.8 + var(--fill, 0) * 0.25));
+  transition: transform 250ms;
+}
+.pig-body, .pig-legs, .pig-ear, .pig-snout { fill: #f58fb0; stroke: #a83f63; stroke-width: 2.5; stroke-linejoin: round; }
+.pig-snout { fill: #ffb3cb; }
+.pig-tail, .pig-smile { fill: none; stroke: #a83f63; stroke-width: 3; stroke-linecap: round; }
+.pig-shine { fill: rgba(255, 255, 255, 0.45); }
+.pig-slot, .pig-ink { fill: #5c1a31; }
+.bank[data-mood="restless"] .pig { animation: pig-wiggle 1.6s ease-in-out infinite; }
+.bank[data-mood="wild"] .pig { animation: pig-wiggle 0.55s ease-in-out infinite; }
+.bank[data-mood="bursting"] .pig { animation: pig-wiggle 0.11s linear infinite; transform: scale(1.3); transition-duration: 800ms; }
+.bank.burst .pig { visibility: hidden; }
+@keyframes pig-wiggle { 0%, 100% { rotate: 0deg; } 25% { rotate: -5deg; } 75% { rotate: 5deg; } }
+
+.bank-info { flex: 1; display: grid; gap: 5px; }
+.bank-label { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; color: var(--muted); }
+.bank-count { font-size: 20px; color: var(--text); font-variant-numeric: tabular-nums; }
+.coin-dot { width: 16px; height: 16px; }
+.bank-bar { height: 10px; border-radius: 5px; background: var(--board); box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.45); overflow: hidden; }
+.bank-bar i { display: block; height: 100%; width: calc(var(--fill, 0) * 100%); border-radius: 5px; background: linear-gradient(#ffe27a, #f0a90c); transition: width 250ms; }
+
+.flycoin { position: fixed; width: 24px; height: 24px; transform: translate(-50%, -50%); z-index: 9; pointer-events: none; }
+.bank-flash { position: fixed; inset: 0; z-index: 8; pointer-events: none; background: radial-gradient(circle at 30% 25%, #fff3b0, rgba(255, 200, 40, 0.5) 40%, transparent 75%); animation: board-flash 500ms ease-out forwards; }
+.bank-pay {
+  position: fixed; left: 0; right: 0; z-index: 9; pointer-events: none; text-align: center;
+  font-size: 52px; font-weight: 900; line-height: 1; color: #ffd84d;
+  -webkit-text-stroke: 7px #5a3700; paint-order: stroke fill;
+  animation: bank-pay 1300ms ease-out both;
+}
+.bank-pay small { display: block; margin-top: 6px; font-size: 22px; color: #fff; -webkit-text-stroke-width: 5px; }
+@keyframes bank-pay { 0% { transform: scale(0.3); opacity: 0; } 18% { transform: scale(1.2); opacity: 1; } 30%, 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.05) translateY(-20px); opacity: 0; } }
+
+.mode-pic i.coin { box-shadow: 0 0 0 1px #8a5a00; }

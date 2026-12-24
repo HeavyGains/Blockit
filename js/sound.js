@@ -321,6 +321,21 @@ export const sfx = {
     SCALE.forEach((f, i) => tone(f * (i > 6 ? 1 : 2), { at: i * 0.045, dur: 0.5, type: 'sine', vol: 0.09 }));
   },
 
+  // A coin dropping in the piggy bank: two quick bright notes, higher as it fills.
+  coin(step = 0) {
+    if (!ready()) return;
+    const f = SCALE[Math.min(step, SCALE.length - 1)] * 1.5;
+    tone(f, { dur: 0.08, type: 'square', vol: 0.05 });
+    tone(f * 4 / 3, { at: 0.07, dur: 0.35, type: 'triangle', vol: 0.16 });
+  },
+
+  // The bank about to burst: coins rattling faster over a rising whirr.
+  rattle() {
+    if (!ready()) return;
+    for (let i = 0; i < 14; i++) noise({ at: 0.8 * (1 - (1 - i / 14) ** 1.6), dur: 0.05, freq: 3500 + i * 250, q: 4, vol: 0.14 + i * 0.01 });
+    tone(160, { dur: 0.8, type: 'triangle', vol: 0.2, to: 900 });
+  },
+
   // A tiny bell, when a present lands.
   chime() {
     if (!ready()) return;

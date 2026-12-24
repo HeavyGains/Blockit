@@ -6,25 +6,27 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=87';
+} from './logic.js?v=88';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=87';
+} from './hex.js?v=88';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=87';
-import { MACHINES } from './machines.js?v=87';
+} from './quest.js?v=88';
+import { MACHINES } from './machines.js?v=88';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=87';
-import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=87';
-import { sfx, unlock, setSoundOn } from './sound.js?v=87';
-import { startMagic } from './finale.js?v=87';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=87';
+} from './chapters.js?v=88';
+import { addCoins, coinCells, deposit } from './jackpot.js?v=88';
+import { drawBank, flyCoins, burstBank } from './bank.js?v=88';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=88';
+import { sfx, unlock, setSoundOn } from './sound.js?v=88';
+import { startMagic } from './finale.js?v=88';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=88';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -64,6 +66,11 @@ let setNo = 0; // Daily Duel: which set of the day is in the tray
 let qs = null;        // Quest: { id, setsLeft, progress } of the level being played
 let turnStart = null; // Quest: gems and stones on the board before this turn
 let questEnd = null;  // Quest: { id, won, stars } once a level is over
+let bank = 0;         // Jackpot: coins in the piggy bank
+
+// ?bank=10 is a test link: Jackpot with that many coins already in the bank
+// and a line ready to clear. Nothing from it is saved or sent.
+const TEST_BANK = Math.min(Number.parseInt(new URLSearchParams(location.search).get('bank'), 10) || 0, 99);
 
 // ---------- Players and best scores (saved on this device) ----------
 
@@ -72,6 +79,7 @@ const store = {
     try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch { return fallback; }
   },
   set(key, value) {
+    if (TEST_BANK) return;
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* private mode: just don't save */ }
   },
 };
@@ -98,6 +106,7 @@ if (store.get('blockit.mode') === 'daily') {
   store.set('blockit.mode', 'classic');
 }
 let mode = MODES.some(m => m.id === store.get('blockit.mode')) ? store.get('blockit.mode') : 'classic';
+if (TEST_BANK) mode = 'jackpot';
 const gravity = () => mode === 'gravity';
 // Hex: a hexagon board where lines clear 3 ways (rules in hex.js). Specials
 // work as in Classic (a bomb blasts the 6 hexes around it).
@@ -108,6 +117,10 @@ const hexGravity = () => mode === 'hexgravity';
 const anyGravity = () => gravity() || hexGravity();
 // Quest: levels with goals and a set limit, played on the Classic board.
 const quest = () => mode === 'quest';
+// Jackpot: Classic with coins on some blocks and a piggy bank (jackpot.js).
+const jackpot = () => mode === 'jackpot';
+// Quest and Jackpot have no Special blocks or Daily Duel.
+const noExtras = id => id === 'quest' || id === 'jackpot';
 let soundOn = store.get('blockit.sound', true) !== false;
 setSoundOn(soundOn);
 let hapticsOn = store.get('blockit.haptics', true) !== false;
@@ -119,8 +132,9 @@ document.addEventListener('pointerdown', unlock, { capture: true });
 // Each mode, with or without special blocks, keeps its own game and best.
 // Classic without specials keeps the original 'blockit.best'.
 // Each of those also has its own Daily Duel, with its own best.
-const daily = () => duel && !quest();
-const variant = () => (specials && !quest() ? `${mode}-special` : mode);
+const daily = () => duel && !noExtras(mode);
+const withExtras = () => specials && !noExtras(mode);
+const variant = () => (withExtras() ? `${mode}-special` : mode);
 const plainBestKey = v => (v === 'classic' ? 'blockit.best' : `blockit.best.${v}`);
 const bestKey = () => (daily() ? `blockit.best.${duelId(variant())}` : plainBestKey(variant()));
 let bests = store.get(bestKey(), {});
@@ -132,7 +146,7 @@ function saveBest() {
     store.set(bestKey(), bests);
     newBest = true;
     // A Duel score goes online when the Duel ends, with its day.
-    if (!daily() && !quest()) queueScore({ player, mode: variant(), score: score.score });
+    if (!daily() && !quest() && !TEST_BANK) queueScore({ player, mode: variant(), score: score.score });
   }
 }
 
@@ -447,7 +461,7 @@ function drawScore() {
   if (quest()) bestEl.textContent = String(totalStars());
   modeNameEl.textContent = quest() ? `Quest ${qs ? qs.id : ''}` : daily()
     ? duelName(variant())
-    : `${MODES.find(m => m.id === mode).name}${specials ? ' 💣' : ''}`;
+    : `${MODES.find(m => m.id === mode).name}${withExtras() ? ' 💣' : ''}`;
 }
 
 function draw() {
@@ -455,6 +469,7 @@ function draw() {
   drawTray();
   drawScore();
   drawGoals();
+  drawBank(bank, jackpot());
 }
 
 // Floating "+points" at the middle of the placed piece, which is where the clear happened.
@@ -520,6 +535,7 @@ function dealNext() {
     trickSet = false;
     return hex() ? dailyHexTray(day, setNo, board, specials, mode) : dailyTray(day, setNo, board, variant());
   }
+  if (jackpot()) { trickSet = false; return addCoins(G.deal(board)); }
   // Specials change how clears work (stones only crack), so no trick sets.
   if (specials) { trickSet = false; return withSpecials(G.deal(board)); }
   const trick = Math.random() < TRICK_CHANCE ? G.trick(board) : null;
@@ -1220,6 +1236,7 @@ function addSpecialPoints(res) {
 // Clears from one placement. In Gravity, blocks then fall, and any lines they
 // fill clear too, again and again (a chain), each step worth more.
 async function resolveClears(piece, row, col, lines, from = null) {
+  const before = board;
   const res = await clearWithFlash(lines, from);
   if (!anyGravity()) {
     score = G.score(score, piece.cells.length, lines, boardEmpty(board));
@@ -1227,6 +1244,7 @@ async function resolveClears(piece, row, col, lines, from = null) {
     showPop(piece, row, col, score);
     cheer(score);
     saveBest();
+    if (jackpot()) await bankCoins(coinCells(before, res.hit));
     return;
   }
   await drop();
@@ -1247,6 +1265,24 @@ async function resolveClears(piece, row, col, lines, from = null) {
     if (score.bonus) { sfx.fanfare(); haptic.fanfare(); } else { sfx.combo(chain); haptic.combo(); }
     saveBest();
   }
+}
+
+// Jackpot: cleared coins fly into the piggy bank, which may burst and pay out.
+async function bankCoins(spots) {
+  if (!spots.length) return;
+  drawScore();
+  drawTray(); // the placed piece leaves the tray before the coins fly
+  const { coins, burst, points } = deposit(bank, spots.length);
+  await flyCoins(spots.map(([r, c]) => {
+    const b = cells[r * side() + c].getBoundingClientRect();
+    return [b.left + b.width / 2, b.top + b.height / 2];
+  }), bank);
+  bank = coins;
+  if (!burst) return;
+  bank = 0;
+  score = { ...score, score: score.score + points };
+  saveBest();
+  await burstBank(coins, points, drawScore);
 }
 
 // Extra sound on top of the clear: a fanfare for an empty board, a rising run for a streak.
@@ -1403,15 +1439,17 @@ const gameKey = () => (daily() ? `blockit.game.${duelId(variant())}.${player}`
   : quest() ? `blockit.game.quest.${player}` : `blockit.game.${variant()}`);
 
 function saveGame() {
-  store.set(gameKey(), { board, tray, score, trickSet, day, setNo, quest: quest() ? qs : null });
+  store.set(gameKey(), { board, tray, score, trickSet, day, setNo, quest: quest() ? qs : null, bank });
 }
 
 function forgetGame() {
+  if (TEST_BANK) return;
   try { localStorage.removeItem(gameKey()); } catch { /* nothing saved */ }
 }
 
 // Load this mode's saved game. False if there isn't a usable one.
 function loadGame() {
+  if (TEST_BANK) return false;
   const g = store.get(gameKey(), null);
   const ok = g && Array.isArray(g.board) && g.board.length === side()
     && g.board.every(line => Array.isArray(line) && line.length === side())
@@ -1427,6 +1465,7 @@ function loadGame() {
   board = g.board;
   tray = g.tray;
   score = g.score;
+  bank = Number.isInteger(g.bank) ? g.bank : 0;
   pickFx(true);
   trickSet = !!g.trickSet;
   newBest = false;
@@ -1437,6 +1476,7 @@ function loadGame() {
 function newGame() {
   board = G.empty();
   questEnd = null;
+  bank = 0;
   if (quest()) {
     const level = levelById(questProgress().at) || levelById(firstLevelId());
     board = levelBoard(level);
@@ -1462,13 +1502,21 @@ function newGame() {
     }
   } else if (quest()) {
     tray = G.deal(board); // the level's board: every set can still be placed whole
+  } else if (jackpot()) {
+    tray = addCoins(G.deal(null));
+    if (TEST_BANK) {
+      // Two rows with coins, short of one 2x2 block, which is in the tray.
+      bank = TEST_BANK;
+      for (const r of [SIZE - 2, SIZE - 1]) for (let c = 0; c < SIZE - 2; c++) board[r][c] = (c + r) % 3 ? 2 : { c: 1, s: 'coin' };
+      tray[1] = { id: 'sq2', cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: 4 };
+    }
   } else {
     tray = specials ? withSpecials(G.deal(null)) : G.deal(null);
   }
   saveGame();
   draw();
   // For the Popular tab: which style and mode each new game is played in.
-  queuePlay({ player, style: currentStyle(), mode: daily() ? duelId(variant()) : variant() });
+  if (!TEST_BANK) queuePlay({ player, style: currentStyle(), mode: daily() ? duelId(variant()) : variant() });
 }
 
 againBtn.addEventListener('click', () => {
@@ -1961,7 +2009,8 @@ const MODE_PICS = {
   gravity:    ['.f..', '....', '1.55', '1225'],
   hex:        ['03..', '.33.', '2..1', '221.'],
   hexgravity: ['.f..', '....', '1.5.', '1255'],
-  quest:      ['.g..s...', '22222.3.', '...g.33.', '1...s..4'],
+  jackpot:    ['.o..', '55.3', 'o533', '22o2'],
+  quest:      ['.g.s', '222.', '.g.3', '1.s4'],
 };
 function modePic(id) {
   const pic = document.createElement('div');
@@ -1973,6 +2022,7 @@ function modePic(id) {
       const i = document.createElement('i');
       if (ch === 'f') { i.dataset.c = '4'; i.className = 'fall'; }
       else if (ch === 'g' || ch === 's') i.className = ch === 'g' ? 'gem' : 'stone';
+      else if (ch === 'o') i.className = 'coin';
       else if (ch !== '.') i.dataset.c = ch;
       row.append(i);
     }
@@ -1986,7 +2036,6 @@ function drawModes() {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'mode-btn';
-    if (m.id === 'quest') b.classList.add('wide');
     b.setAttribute('aria-pressed', String(m.id === pick.mode));
     const name = document.createElement('b');
     name.textContent = m.name;
@@ -2016,14 +2065,14 @@ function drawSpecials() {
   specialsBtn.querySelector('b').textContent = pick.specials ? 'On' : 'Off';
   duelBtn.setAttribute('aria-pressed', String(pick.duel));
   duelBtn.querySelector('b').textContent = pick.duel ? 'On' : 'Off';
-  // Quest has its own levels instead of specials and duels.
   const q = pick.mode === 'quest';
+  const plain = noExtras(pick.mode); // no specials or duels here
   const newBtn = document.getElementById('newgame');
-  newBtn.hidden = pick.duel && !q; // one try a day
+  newBtn.hidden = pick.duel && !plain; // one try a day
   newBtn.textContent = q ? 'Restart level' : 'New game';
-  specialsBtn.hidden = q;
-  document.getElementById('modes-hint').hidden = q || !pick.duel;
-  duelBtn.hidden = q;
+  specialsBtn.hidden = plain;
+  document.getElementById('modes-hint').hidden = plain || !pick.duel;
+  duelBtn.hidden = plain;
   drawLevels();
 }
 duelBtn.addEventListener('click', () => { pick.duel = !pick.duel; drawSpecials(); });
@@ -2111,6 +2160,7 @@ const BOARD_GAMES = [
   { id: 'hex-special', name: 'Hex ✦' },
   { id: 'hexgravity', name: 'Hex Gravity' },
   { id: 'hexgravity-special', name: 'Hex Gravity ✦' },
+  { id: 'jackpot', name: 'Jackpot' },
 ];
 const BOARD_KINDS = [
   { id: 'best', name: 'Best' },
@@ -2195,7 +2245,9 @@ function drawPopular() {
 function drawScoreboard() {
   chipRow(document.getElementById('scoretabs'), [...BOARD_GAMES, POPULAR], boardGame, id => { boardGame = id; });
   if (boardGame === POPULAR.id) { drawPopular(); return; }
-  chipRow(document.getElementById('scorekinds'), BOARD_KINDS, boardKind, id => { boardKind = id; });
+  const kinds = noExtras(boardGame) ? BOARD_KINDS.slice(0, 1) : BOARD_KINDS; // no duels in Jackpot
+  if (!kinds.some(k => k.id === boardKind)) boardKind = 'best';
+  chipRow(document.getElementById('scorekinds'), kinds, boardKind, id => { boardKind = id; });
   const rows = tabScores(boardGame, boardKind);
   const medals = ['👑', '🥈', '🥉'];
   const list = document.getElementById('scorelist');
@@ -2239,7 +2291,7 @@ async function refreshOnline() {
 }
 
 // The first time the online board is on, send this phone's existing bests.
-if (online() && !store.get('blockit.synced', false)) {
+if (online() && !TEST_BANK && !store.get('blockit.synced', false)) {
   for (const g of BOARD_GAMES) {
     for (const [p, v] of Object.entries(store.get(plainBestKey(g.id), {}))) queueScore({ player: p, mode: g.id, score: v });
     for (const [p, v] of Object.entries(dailyScores(duelId(g.id)))) queueScore({ player: p, mode: duelId(g.id), score: v, day: dayKey() });
