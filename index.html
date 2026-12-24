@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=87">
-  <link rel="stylesheet" href="css/styles.css?v=87">
+  <link rel="stylesheet" href="css/style.css?v=88">
+  <link rel="stylesheet" href="css/styles.css?v=88">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -43,6 +43,24 @@
 
   <main>
     <div id="goals" class="goals" hidden></div>
+    <div id="bank" class="bank" hidden>
+      <svg class="pig" viewBox="0 0 120 92" aria-hidden="true">
+        <g class="pig-legs"><rect x="34" y="70" width="13" height="18" rx="5"/><rect x="72" y="70" width="13" height="18" rx="5"/></g>
+        <path class="pig-tail" d="M13 46 q-10 -2 -7 -10 q5 -5 7 2" />
+        <path class="pig-ear" d="M76 18 L92 6 L93 26 Z" />
+        <ellipse class="pig-body" cx="58" cy="48" rx="46" ry="32" />
+        <ellipse class="pig-shine" cx="44" cy="30" rx="18" ry="7" />
+        <rect class="pig-slot" x="44" y="17" width="24" height="5" rx="2.5" />
+        <rect class="pig-snout" x="97" y="40" width="15" height="21" rx="7" />
+        <circle class="pig-ink" cx="103" cy="47" r="1.8" /><circle class="pig-ink" cx="103" cy="54" r="1.8" />
+        <circle class="pig-ink" cx="86" cy="39" r="3.4" />
+        <path class="pig-smile" d="M84 59 q6 5 11 1" />
+      </svg>
+      <div class="bank-info">
+        <span class="bank-label"><i class="coin-dot"></i><b class="bank-count">0</b> coins</span>
+        <span class="bank-bar"><i></i></span>
+      </div>
+    </div>
     <div id="board" class="board" role="grid" aria-label="Board"></div>
     <div id="tray" class="tray" aria-label="Pieces"></div>
   </main>
@@ -153,7 +171,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=87"></script>
+  <script type="module" src="js/app.js?v=88"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>

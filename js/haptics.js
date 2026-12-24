@@ -93,6 +93,7 @@ export const haptic = {
     const taps = Math.min(5 + (n - 1) * 2, 9);
     buzz(Array.from({ length: taps * 2 - 1 }, (_, i) => (i % 2 ? 35 : 30)), taps, 50);
   },
+  coin: () => buzz(24),
   combo: () => buzz([35, 40, 35, 40, 55], 3, 60),
   boom: () => buzz([90, 50, 150], 4, 55),
   fanfare: () => buzz([40, 60, 40, 60, 80], 3, 90),
