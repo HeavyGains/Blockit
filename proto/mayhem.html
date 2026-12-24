@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine Mayhem</title>
+<meta name="claude:search" content="A rough playable block puzzle on an 8x8 board, in the style of Block Blast. Red, green and blue blocks fuel a train, a dragon and a sleigh, which you drag onto the board to smash the blocks. Dark teal workshop look with toy-like machines.">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c2c33; overscroll-behavior: none; }
+body { font: 17px/1.35 'Lilita One', 'Trebuchet MS', sans-serif; color: #fff; user-select: none; -webkit-user-select: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.card { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; background: rgba(4, 22, 27, .72); }
+.card[hidden] { display: none; }
+h1 { margin: 0; font-size: clamp(46px, 15vw, 76px); line-height: .92; font-weight: 400; color: #ffc933; text-shadow: 0 4px 0 #8f3b12, 0 8px 18px rgba(0, 0, 0, .6); }
+p { margin: 0; max-width: 21em; font-size: 18px; text-shadow: 0 1px 2px #000; }
+button { font: inherit; color: #3a1500; background: #ffc933; border: 0; border-bottom: 5px solid #b97800; border-radius: 16px; padding: 12px 38px; font-size: 27px; min-height: 56px; touch-action: manipulation; }
+button:active { transform: translateY(3px); border-bottom-width: 2px; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#tools { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 10px; padding: 4px 8px; height: 48px; }
+#tools button { min-height: 40px; font-size: 15px; padding: 4px 14px; border-radius: 11px; color: #cfeef0; background: #17505a; border-bottom: 3px solid #0a343b; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="tools"><button id="fill">Test: fill machines</button><button id="star">Test: golden star</button></div>
+<div class="card" id="card">
+  <h1 id="title">Machine Mayhem</h1>
+  <p id="text">Clear red blocks to fuel the train, green for the dragon, blue for the sleigh. When one is full, drag it onto the board.</p>
+  <button id="play">Play</button>
+</div>
+<script type="module" src="./mayhem.js"></script>
+</body>
+</html>

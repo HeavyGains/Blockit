@@ -96,3 +96,9 @@ Daily Duel works in Hex too (Hex Duel, `daily-hex`, sets from dailyHexTray).
 Special blocks work in Hex too (a bomb blasts the 6 hexes around it). Rules live in
 `js/hex.js` (tested in `tests/hex.test.js`); app.js switches between square and
 hex through a small adapter (`G`).
+
+## Rough versions
+
+`proto/mayhem.html` is a playable sketch of Machine Mayhem, not linked from the
+game: colors fuel a train, a dragon and a sleigh that you drag onto the board.
+`node scripts/pack-proto.mjs out.html` packs it into one page to share.

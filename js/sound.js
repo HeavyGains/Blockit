@@ -454,3 +454,6 @@ export const music = {
     setTimeout(() => bus.disconnect(), 700);
   },
 };
+
+// For features with sounds of their own (proto/mayhem-sfx.js): the running audio, or null when it's off.
+export const audio = () => (ready() ? { ctx, master, tone, noise, mallet, out } : null);
