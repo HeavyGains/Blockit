@@ -1,14 +1,14 @@
 // Block Frenzy on screen: the feature where you play against the clock. The
 // rules are in jackpot.js; app.js owns the board, the tray and the dragging.
 
-import { makeFx, make, showWin, wait } from './show.js?v=91';
-import { sfx, music } from './sound.js?v=91';
-import { haptic } from './haptics.js?v=91';
-import { SIZE } from './logic.js?v=91';
+import { makeFx, make, showWin, wait } from './show.js?v=92';
+import { sfx, music } from './sound.js?v=92';
+import { haptic } from './haptics.js?v=92';
+import { SIZE } from './logic.js?v=92';
 import {
   FRENZY_SECS, FRENZY_BONUS_SECS, FRENZY_MAX_SECS, FRENZY_MULT_MAX,
   frenzyBlast, frenzyFill, frenzyMove, frenzyTray, newFrenzy, winName,
-} from './jackpot.js?v=91';
+} from './jackpot.js?v=92';
 
 const WORDS = ['', '', 'DOUBLE!', 'TRIPLE!', 'MEGA!', 'INSANE!'];
 

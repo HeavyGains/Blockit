@@ -2,8 +2,8 @@
 // canvas over the whole screen, and the win banner. Like the machine finales
 // they always play in full, also with reduced motion on.
 
-import { sfx, music } from './sound.js?v=91';
-import { haptic } from './haptics.js?v=91';
+import { sfx, music } from './sound.js?v=92';
+import { haptic } from './haptics.js?v=92';
 
 const WIN_MS = 3200; // the win banner, unless tapped away
 
