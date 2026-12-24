@@ -6,7 +6,7 @@
 import {
   SIZE, COLORS, PIECES, clearLines, clearedCellCount, filledCount, fitsAnywhere, fullLines, place,
   previewLines, specialOf,
-} from './logic.js?v=91';
+} from './logic.js?v=92';
 
 export const COIN_CHANCE = 0.5;  // share of pieces that carry a coin
 export const BANK_FULL = 12;     // a bank with this many coins always bursts

@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=91">
-  <link rel="stylesheet" href="css/styles.css?v=91">
+  <link rel="stylesheet" href="css/style.css?v=92">
+  <link rel="stylesheet" href="css/styles.css?v=92">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -171,7 +171,7 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=91"></script>
+  <script type="module" src="js/app.js?v=92"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
   </script>
@@ -191,5 +191,8 @@
       document.body.append(s);
     }
   </script>
+  <!-- Plays and time played, shown on heavygames.win/admin. No names, no cookies.
+       Does nothing on previews or local copies. Lives in the heavygames-lobby repo. -->
+  <script src="https://heavygames.win/play.js" data-game="blockit" async></script>
 </body>
 </html>
