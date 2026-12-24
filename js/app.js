@@ -6,29 +6,29 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=90';
+} from './logic.js?v=91';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=90';
+} from './hex.js?v=91';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=90';
-import { MACHINES } from './machines.js?v=90';
+} from './quest.js?v=91';
+import { MACHINES } from './machines.js?v=91';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=90';
-import { addCoins, coinCells, deposit, planStorm, BANK_FULL, FRENZY_COINS_MAX } from './jackpot.js?v=90';
-import { drawBank, flyCoins, burstBank } from './bank.js?v=90';
-import { runStorm } from './storm.js?v=90';
-import { startFrenzy } from './frenzy.js?v=90';
-import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=90';
-import { sfx, unlock, setSoundOn } from './sound.js?v=90';
-import { startMagic } from './finale.js?v=90';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=90';
+} from './chapters.js?v=91';
+import { addCoins, coinCells, deposit, planStorm, BANK_FULL, FRENZY_COINS_MAX } from './jackpot.js?v=91';
+import { drawBank, flyCoins, burstBank } from './bank.js?v=91';
+import { runStorm } from './storm.js?v=91';
+import { startFrenzy } from './frenzy.js?v=91';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=91';
+import { sfx, unlock, setSoundOn } from './sound.js?v=91';
+import { startMagic } from './finale.js?v=91';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=91';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side

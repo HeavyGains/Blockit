@@ -3,11 +3,11 @@
 // only plays it: the lights go down, coins spin in the open squares and lock,
 // finished lines blast away, then everything pays out.
 
-import { makeFx, make, showWin, wait } from './show.js?v=90';
-import { sfx, music } from './sound.js?v=90';
-import { haptic } from './haptics.js?v=90';
-import { SIZE } from './logic.js?v=90';
-import { STORM_SPINS, winName } from './jackpot.js?v=90';
+import { makeFx, make, showWin, wait } from './show.js?v=91';
+import { sfx, music } from './sound.js?v=91';
+import { haptic } from './haptics.js?v=91';
+import { SIZE } from './logic.js?v=91';
+import { STORM_SPINS, winName } from './jackpot.js?v=91';
 
 const AUTO_MS = 600;     // a spin starts by itself after this, if nobody taps
 const SPIN_MS = 420;     // how long the first column spins

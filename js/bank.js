@@ -3,9 +3,9 @@
 // Like the machine finales, this always plays, also with reduced motion on:
 // it is the point of the mode.
 
-import { sfx } from './sound.js?v=90';
-import { haptic } from './haptics.js?v=90';
-import { BANK_FULL } from './jackpot.js?v=90';
+import { sfx } from './sound.js?v=91';
+import { haptic } from './haptics.js?v=91';
+import { BANK_FULL } from './jackpot.js?v=91';
 
 const FLY_MS = 520;   // one coin's flight
 const FLY_GAP = 110;  // between coins
