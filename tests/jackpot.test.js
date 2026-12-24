@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SIZE, PIECES, TRAY_SIZE, dealTray, emptyBoard, fullLines, place, resolveClear, seededRng, specialOf } from '../js/logic.js';
-import { BANK_FULL, BANK_SAFE, COIN_POINTS, addCoins, burstChance, coinCells, deposit } from '../js/jackpot.js';
+import { BANK_FULL, BANK_SAFE, LINE_PAY, STORM_FLOOR, STORM_MAX, STORM_MIN, STORM_SPINS, STORM_START, addCoins, burstChance, coinCells, deposit, planStorm, winName } from '../js/jackpot.js';
 
 test('addCoins puts one coin on a real cell of about the asked share of pieces', () => {
   const rng = seededRng('coins');
@@ -49,10 +49,75 @@ test('the bank never bursts nearly empty, always when full, and gets likelier in
   assert.equal(burstChance(BANK_FULL + 3), 1);
 });
 
-test('deposit adds coins, and a burst pays for every coin inside', () => {
-  assert.deepEqual(deposit(2, 1, () => 0), { coins: 3, burst: false, points: 0 });
-  assert.deepEqual(deposit(BANK_FULL - 1, 2, () => 0.999), { coins: BANK_FULL + 1, burst: true, points: (BANK_FULL + 1) * COIN_POINTS });
+test('deposit adds coins and says when the bank bursts', () => {
+  assert.deepEqual(deposit(2, 1, () => 0), { coins: 3, burst: false });
+  assert.deepEqual(deposit(BANK_FULL - 1, 2, () => 0.999), { coins: BANK_FULL + 1, burst: true });
   assert.equal(deposit(8, 1, () => 0.999).burst, false);
   assert.equal(deposit(8, 1, () => 0).burst, true);
   assert.equal(deposit(BANK_FULL - 1, 0, () => 0).burst, false); // nothing went in
+});
+
+// A board with about this share of its squares filled, and no full lines.
+function someBoard(rng, share) {
+  const b = emptyBoard().map(line => line.map(() => (rng() < share ? 1 : null)));
+  for (let i = 0; i < SIZE; i++) b[i][(i * 3) % SIZE] = null; // one gap in every row and column
+  return b;
+}
+
+test('a storm plays out by the rules, from any board', () => {
+  for (let n = 0; n < 400; n++) {
+    const rng = seededRng(`storm-${n}`);
+    const start = someBoard(rng, (n % 9) / 10);
+    const copy = JSON.stringify(start);
+    const storm = planStorm(start, rng);
+    assert.equal(JSON.stringify(start), copy); // the board passed in is left alone
+    // Replay it the way the screen does.
+    const grid = start.map(line => line.slice());
+    let points = 0, left = STORM_SPINS;
+    storm.steps.forEach((step, i) => {
+      if (i > 0) {
+        left = step.land.length ? STORM_SPINS : left - 1;
+        assert.equal(step.left, left);
+      }
+      for (const { r, c, v } of step.land) { assert.equal(grid[r][c], null); grid[r][c] = { v }; }
+      if (step.land.some(coin => coin.x2)) grid.flat().forEach(cell => { if (cell?.v) cell.v *= 2; });
+      const lines = fullLines(grid);
+      assert.deepEqual({ rows: step.rows, cols: step.cols }, lines);
+      let pay = (lines.rows.length + lines.cols.length) * LINE_PAY;
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (!lines.rows.includes(r) && !lines.cols.includes(c)) continue;
+          pay += (grid[r][c].v || 0) * 2;
+          grid[r][c] = null;
+        }
+      }
+      assert.equal(step.linePay, pay);
+      points += pay;
+    });
+    assert.ok(left === 0 || storm.steps.length === STORM_MAX + 1);
+    for (const { r, c, v } of storm.pay) { assert.equal(grid[r][c].v, v); points += v; grid[r][c] = null; }
+    assert.equal(storm.points, points);
+    assert.deepEqual(storm.board, grid); // only the player's own blocks remain
+  }
+});
+
+test('the burst throws coins on the board, as many as fit', () => {
+  assert.equal(planStorm(emptyBoard(), seededRng('a')).steps[0].land.length, STORM_START);
+  // Two open squares left: both fill, and what they finish clears.
+  const b = emptyBoard().map((line, r) => line.map((_, c) => ((r === 0 && c === 0) || (r === 1 && c === 1) ? null : 1)));
+  const [first] = planStorm(b, seededRng('b')).steps;
+  assert.equal(first.land.length, 2);
+  assert.equal(first.rows.length + first.cols.length, 2 * SIZE);
+});
+
+test('no storm is a dud', () => {
+  for (let n = 0; n < 300; n++) {
+    const rng = seededRng(`dud-${n}`);
+    const storm = planStorm(someBoard(rng, (n % 7) / 10), rng);
+    assert.ok(storm.steps.length > STORM_MIN && storm.points >= STORM_FLOOR);
+  }
+});
+
+test('bigger wins get bigger names', () => {
+  assert.equal(new Set([500, 4000, 8000, 15000].map(winName)).size, 4);
 });

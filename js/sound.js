@@ -336,9 +336,114 @@ export const sfx = {
     tone(160, { dur: 0.8, type: 'triangle', vol: 0.2, to: 900 });
   },
 
+  // Coin Storm: a coin slamming into its square, brighter for a big one.
+  coinLock(n = 0, big = false) {
+    if (!ready()) return;
+    noise({ dur: 0.07, freq: 900, q: 0.8, vol: 0.3, wet: 0.2 });
+    const f = SCALE[n % SCALE.length] * 1.5;
+    tone(f, { dur: 0.25, type: 'triangle', vol: 0.16 });
+    if (big) [1.25, 1.5, 2].forEach((k, i) => tone(f * k, { at: 0.06 + i * 0.06, dur: 0.4, type: 'triangle', vol: 0.14 }));
+  },
+
+  // The reels: ticks for as long as they spin, slowing at the end.
+  whirl(secs = 0.8) {
+    if (!ready()) return;
+    const n = Math.round(secs * 22);
+    for (let i = 0; i < n; i++) noise({ at: secs * (i / n) ** 0.85, dur: 0.02, freq: 2600 + (i % 3) * 500, q: 5, vol: 0.16, wet: 0.1 });
+  },
+
+  // The payout: each coin one step higher, all the way up three octaves.
+  payNote(i = 0) {
+    if (!ready()) return;
+    const steps = [0, 2, 4, 5, 7, 9, 11];
+    const k = Math.min(i, 24);
+    const f = 392 * 2 ** ((steps[k % 7] + 12 * Math.floor(k / 7)) / 12);
+    tone(f, { dur: 0.16, type: 'square', vol: 0.05 });
+    tone(f, { dur: 0.3, type: 'triangle', vol: 0.2 });
+  },
+
+  // The win banner: a brass-like flourish and a shower of coins.
+  bigWin(big = false) {
+    if (!ready()) return;
+    const run = big ? [[523.25, 0], [523.25, 0.14], [523.25, 0.28], [659.25, 0.42], [783.99, 0.64], [659.25, 0.86], [1046.5, 1.02]]
+      : [[523.25, 0], [659.25, 0.14], [783.99, 0.28], [1046.5, 0.42]];
+    run.forEach(([f, at], i) => [1, 1.26, 1.5].forEach(k =>
+      tone(f * k / 2, { at, dur: i === run.length - 1 ? 1.3 : 0.2, type: 'sawtooth', vol: 0.07 })));
+    for (let i = 0; i < (big ? 30 : 14); i++) tone(SCALE[4 + Math.floor(Math.random() * 6)] * 2, { at: 0.4 + Math.random() * 1.6, dur: 0.2, type: 'sine', vol: 0.06 });
+  },
+
   // A tiny bell, when a present lands.
   chime() {
     if (!ready()) return;
     tone(SCALE[5 + Math.floor(Math.random() * 5)] * 2, { dur: 0.3, type: 'sine', vol: 0.06 });
+  },
+};
+
+// ---------- Coin Storm music ----------
+// A fast loop made note by note: kick, bass, hats and a running melody. It
+// speeds up and adds layers as level() rises from 0 to 1.
+
+const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 392], [196, 246.94, 293.66]]; // Am F C G
+let song = null;
+
+export const music = {
+  start() {
+    music.stop();
+    if (!ready()) return;
+    const bus = ctx.createGain();
+    bus.gain.value = 0.55;
+    bus.connect(master);
+    const len = Math.floor(ctx.sampleRate * 0.05);
+    const hiss = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = hiss.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3;
+    const me = { bus, level: 0, step: 0, next: ctx.currentTime + 0.05, timer: 0 };
+    const note = (f, t, dur, type, vol, to = null) => {
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(f, t);
+      if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      osc.connect(g).connect(bus);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    };
+    const hat = (t, vol) => {
+      const src = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+      src.buffer = hiss;
+      hp.type = 'highpass';
+      hp.frequency.value = 6000;
+      g.gain.value = vol;
+      src.connect(hp).connect(g).connect(bus);
+      src.start(t);
+    };
+    // Queue the 16th notes of the next moments; the audio clock keeps the beat.
+    const queue = () => {
+      if (!ready() || document.hidden) { me.next = 0; return; }
+      if (me.next < ctx.currentTime) me.next = ctx.currentTime + 0.05;
+      while (me.next < ctx.currentTime + 0.35) {
+        const s = me.step++, t = me.next, chord = CHORDS[Math.floor(s / 16) % 4], beat = s % 4;
+        if (beat === 0) note(150, t, 0.16, 'sine', 0.6, 45);
+        if (beat === 2) hat(t, 0.35);
+        else if (me.level > 0.3) hat(t, 0.14);
+        if (beat !== 0) note(chord[0] / 2, t, 0.13, 'triangle', 0.4);
+        note(chord[[0, 1, 2, 1, 0, 2, 1, 2][s % 8]] * (s % 16 < 8 ? 2 : 4), t, 0.12, 'square', 0.05 + me.level * 0.03);
+        if (me.level > 0.6 && beat === 0) note(chord[2] * 4, t, 0.3, 'triangle', 0.12);
+        me.next += 60 / (138 + me.level * 32) / 4;
+      }
+    };
+    me.timer = setInterval(queue, 100);
+    song = me;
+    queue();
+  },
+  level(value) { if (song) song.level = value; },
+  stop() {
+    if (!song) return;
+    clearInterval(song.timer);
+    const { bus } = song;
+    song = null;
+    bus.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    setTimeout(() => bus.disconnect(), 700);
   },
 };

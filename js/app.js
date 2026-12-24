@@ -6,27 +6,28 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=88';
+} from './logic.js?v=89';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=88';
+} from './hex.js?v=89';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=88';
-import { MACHINES } from './machines.js?v=88';
+} from './quest.js?v=89';
+import { MACHINES } from './machines.js?v=89';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=88';
-import { addCoins, coinCells, deposit } from './jackpot.js?v=88';
-import { drawBank, flyCoins, burstBank } from './bank.js?v=88';
-import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=88';
-import { sfx, unlock, setSoundOn } from './sound.js?v=88';
-import { startMagic } from './finale.js?v=88';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=88';
+} from './chapters.js?v=89';
+import { addCoins, coinCells, deposit, planStorm } from './jackpot.js?v=89';
+import { drawBank, flyCoins, burstBank } from './bank.js?v=89';
+import { runStorm } from './storm.js?v=89';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=89';
+import { sfx, unlock, setSoundOn } from './sound.js?v=89';
+import { startMagic } from './finale.js?v=89';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=89';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -1267,22 +1268,30 @@ async function resolveClears(piece, row, col, lines, from = null) {
   }
 }
 
-// Jackpot: cleared coins fly into the piggy bank, which may burst and pay out.
+// Jackpot: cleared coins fly into the piggy bank, which may burst into a Coin Storm.
 async function bankCoins(spots) {
   if (!spots.length) return;
   drawScore();
   drawTray(); // the placed piece leaves the tray before the coins fly
-  const { coins, burst, points } = deposit(bank, spots.length);
+  const { coins, burst } = deposit(bank, spots.length);
   await flyCoins(spots.map(([r, c]) => {
     const b = cells[r * side() + c].getBoundingClientRect();
     return [b.left + b.width / 2, b.top + b.height / 2];
   }), bank);
   bank = coins;
   if (!burst) return;
-  bank = 0;
-  score = { ...score, score: score.score + points };
+  // The storm is decided, scored and saved before it plays, so closing the
+  // game halfway neither loses it nor gives another try.
+  const plan = planStorm(board);
+  const coinBlocks = b => countSpecial(b, 'coin');
+  bank = coinBlocks(board) - coinBlocks(plan.board); // coins on blocks the storm clears start the next bank
+  board = plan.board;
+  score = { ...score, score: score.score + plan.points };
   saveBest();
-  await burstBank(coins, points, drawScore);
+  saveGame();
+  await burstBank();
+  await runStorm({ plan, cells, boardEl, bankEl: document.getElementById('bank'), trayEl, onTotal: drawScore })
+    .catch(err => console.error(err)); // the points are in; never leave the game stuck
 }
 
 // Extra sound on top of the clear: a fanfare for an empty board, a rising run for a streak.
@@ -1468,6 +1477,8 @@ function loadGame() {
   bank = Number.isInteger(g.bank) ? g.bank : 0;
   pickFx(true);
   trickSet = !!g.trickSet;
+  // Closed during a storm that followed the last piece: deal the next set.
+  if (jackpot() && trayEmpty(tray)) tray = dealNext();
   newBest = false;
   overEl.hidden = true;
   return true;
@@ -1507,6 +1518,8 @@ function newGame() {
     if (TEST_BANK) {
       // Two rows with coins, short of one 2x2 block, which is in the tray.
       bank = TEST_BANK;
+      // Above them, rows with gaps, so the storm has lines to finish.
+      for (const r of [2, 3, 4]) for (let c = 0; c < SIZE; c++) if ((c + r * 3) % 8 > 1) board[r][c] = r;
       for (const r of [SIZE - 2, SIZE - 1]) for (let c = 0; c < SIZE - 2; c++) board[r][c] = (c + r) % 3 ? 2 : { c: 1, s: 'coin' };
       tray[1] = { id: 'sq2', cells: [[0, 0], [0, 1], [1, 0], [1, 1]], color: 4 };
     }
