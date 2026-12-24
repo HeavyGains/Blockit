@@ -12,8 +12,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
-  <link rel="stylesheet" href="css/style.css?v=86">
-  <link rel="stylesheet" href="css/styles.css?v=86">
+  <link rel="stylesheet" href="css/style.css?v=87">
+  <link rel="stylesheet" href="css/styles.css?v=87">
   <script>
     // Set the saved style before the page draws, so it doesn't flash.
     try {
@@ -153,9 +153,25 @@
     </div>
   </div>
 
-  <script type="module" src="js/app.js?v=86"></script>
+  <script type="module" src="js/app.js?v=87"></script>
   <script>
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  </script>
+  <!-- Visitor counts in Cloudflare Web Analytics, no cookies. This site is on
+       GitHub Pages, so Cloudflare can't add this by itself as it does for the
+       other games. Same public token as heavygames.win; counts must be sent to
+       that address, because Cloudflare's shared one rejects this token (404). -->
+  <script>
+    if (location.hostname === 'blockit.heavygames.win') {
+      const s = document.createElement('script');
+      s.type = 'module';
+      s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+      s.dataset.cfBeacon = JSON.stringify({
+        token: 'dd753a8948f946dbaa2e7ec283efa26d',
+        send: { to: 'https://heavygames.win/cdn-cgi/rum' },
+      });
+      document.body.append(s);
+    }
   </script>
 </body>
 </html>

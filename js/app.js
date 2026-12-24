@@ -6,25 +6,25 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=86';
+} from './logic.js?v=87';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=86';
+} from './hex.js?v=87';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=86';
-import { MACHINES } from './machines.js?v=86';
+} from './quest.js?v=87';
+import { MACHINES } from './machines.js?v=87';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=86';
-import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=86';
-import { sfx, unlock, setSoundOn } from './sound.js?v=86';
-import { startMagic } from './finale.js?v=86';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=86';
+} from './chapters.js?v=87';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=87';
+import { sfx, unlock, setSoundOn } from './sound.js?v=87';
+import { startMagic } from './finale.js?v=87';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=87';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
