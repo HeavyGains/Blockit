@@ -3,7 +3,10 @@
 // in the piggy bank. The fuller the bank, the likelier it bursts; a full bank
 // always does. Coins are only ever earned by playing.
 
-import { SIZE, clearLines, specialOf } from './logic.js?v=89';
+import {
+  SIZE, COLORS, PIECES, clearLines, clearedCellCount, filledCount, fitsAnywhere, fullLines, place,
+  previewLines, specialOf,
+} from './logic.js?v=90';
 
 export const COIN_CHANCE = 0.5;  // share of pieces that carry a coin
 export const BANK_FULL = 12;     // a bank with this many coins always bursts
@@ -140,3 +143,100 @@ function rollStorm(board, rng) {
 export function winName(points) {
   return points >= 15000 ? 'JACKPOT!' : points >= 8000 ? 'MEGA WIN!' : points >= 4000 ? 'BIG WIN!' : 'Nice win!';
 }
+
+// ---------- Block Frenzy ----------
+// The other thing that can burst out of the bank: FRENZY_SECS of placing
+// blocks as fast as you can. Rows with a gap drop in, the tray refills the
+// moment a block leaves it, and every block in it fits. Each clear raises the
+// multiplier and adds a second. At time up all blocks left blow up for points
+// times the multiplier, so the player gets a clean board back.
+
+export const FRENZY_SECS = 20;
+export const FRENZY_BONUS_SECS = 1;   // per line cleared
+export const FRENZY_MAX_SECS = 30;    // the whole frenzy, bonus seconds included
+export const FRENZY_MULT_MAX = 10;
+export const FRENZY_CLEARER = 0.75;   // chance that a new block can finish a line right away
+export const FRENZY_LOW = 24;         // fewer blocks than this: more rows drop in
+export const FRENZY_POINTS = 4;        // per cleared cell; Classic pays 10, but clears are easy here
+export const BLAST_POINTS = 10;       // per block left at the end, times the multiplier
+export const FRENZY_COINS_MAX = 6;    // coins on the board that can start the next bank
+
+export const newFrenzy = () => ({ mult: 1, points: 0, lines: 0 });
+
+// Drop in a band of 2 or 3 rows that share a gap 1 to 3 wide, over what's
+// there. Never fills a line. Returns the new board and the [row, col] added.
+export function frenzyBand(board, rng = Math.random) {
+  const h = 2 + Math.floor(rng() * 2), w = 1 + Math.floor(rng() * 3);
+  // The emptiest place for it, so bands spread out.
+  let top = 0, least = Infinity;
+  for (let r = 0; r + h <= SIZE; r++) {
+    const n = filledCount(board.slice(r, r + h)) + rng();
+    if (n < least) { least = n; top = r; }
+  }
+  const gap = Math.floor(rng() * (SIZE - w + 1));
+  const color = Math.floor(rng() * COLORS);
+  const next = board.map(line => line.slice());
+  for (let r = top; r < top + h; r++) {
+    for (let c = 0; c < SIZE; c++) if (next[r][c] === null && (c < gap || c >= gap + w)) next[r][c] = color;
+    if (next[r].every(v => v !== null)) next[r][board[r].indexOf(null)] = null;
+  }
+  for (const c of fullLines(next).cols) next[board.findIndex(line => line[c] === null)][c] = null;
+  const added = [];
+  next.forEach((line, r) => line.forEach((v, c) => { if (v !== null && board[r][c] === null) added.push([r, c]); }));
+  return { board: next, added };
+}
+
+// Bands until there is plenty to clear.
+export function frenzyFill(board, rng = Math.random) {
+  let next = board, added = [];
+  for (let i = 0; i < 6 && filledCount(next) < FRENZY_LOW; i++) {
+    const band = frenzyBand(next, rng);
+    next = band.board;
+    added = added.concat(band.added);
+  }
+  return { board: next, added };
+}
+
+// A block that fits right now, and usually one that can finish a line. Blocks
+// that can finish more lines at once come up more. null only on a full board.
+export function frenzyPiece(board, rng = Math.random) {
+  const fits = [], clears = [];
+  for (const piece of PIECES) {
+    let ok = false, best = 0;
+    for (let r = 0; r < SIZE; r++) {
+      for (let c = 0; c < SIZE; c++) {
+        const lines = previewLines(board, piece, r, c);
+        if (!lines) continue;
+        ok = true;
+        best = Math.max(best, lines.rows.length + lines.cols.length);
+      }
+    }
+    if (ok) fits.push([piece, 1]);
+    if (best) clears.push([piece, best ** 2]);
+  }
+  if (!fits.length) return null;
+  const list = clears.length && rng() < FRENZY_CLEARER ? clears : fits;
+  return { ...weighted(rng, list), color: Math.floor(rng() * COLORS) };
+}
+
+// Keep the blocks that still fit where they are; replace the rest.
+export const frenzyTray = (board, tray, rng = Math.random) =>
+  tray.map(p => (p && fitsAnywhere(board, p) ? p : frenzyPiece(board, rng)));
+
+// One placement: the board after its clears, and what it paid. A clear pays
+// for its cells, times the lines, with the multiplier in place of the streak, and then raises
+// the multiplier by one, up to FRENZY_MULT_MAX.
+export function frenzyMove(state, board, piece, row, col) {
+  const placed = place(board, piece, row, col, piece.color);
+  const lines = fullLines(placed);
+  const n = lines.rows.length + lines.cols.length;
+  const gained = piece.cells.length + FRENZY_POINTS * clearedCellCount(lines) * n * state.mult;
+  return {
+    placed, lines, n, gained,
+    board: clearLines(placed, lines),
+    state: { mult: Math.min(state.mult + (n ? 1 : 0), FRENZY_MULT_MAX), points: state.points + gained, lines: state.lines + n },
+  };
+}
+
+// Time up: everything left on the board blows up.
+export const frenzyBlast = (state, board) => filledCount(board) * BLAST_POINTS * state.mult;

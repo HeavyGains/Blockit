@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SIZE, PIECES, TRAY_SIZE, dealTray, emptyBoard, fullLines, place, resolveClear, seededRng, specialOf } from '../js/logic.js';
-import { BANK_FULL, BANK_SAFE, LINE_PAY, STORM_FLOOR, STORM_MAX, STORM_MIN, STORM_SPINS, STORM_START, addCoins, burstChance, coinCells, deposit, planStorm, winName } from '../js/jackpot.js';
+import { SIZE, PIECES, TRAY_SIZE, canPlace, filledCount, fitsAnywhere, dealTray, emptyBoard, fullLines, place, resolveClear, seededRng, specialOf } from '../js/logic.js';
+import { BANK_FULL, BANK_SAFE, LINE_PAY, STORM_FLOOR, STORM_MAX, STORM_MIN, STORM_SPINS, STORM_START, addCoins, burstChance, coinCells, deposit, planStorm, winName,
+  BLAST_POINTS, FRENZY_LOW, FRENZY_MULT_MAX, FRENZY_POINTS, frenzyBand, frenzyBlast, frenzyFill, frenzyMove, frenzyPiece, frenzyTray, newFrenzy } from '../js/jackpot.js';
 
 test('addCoins puts one coin on a real cell of about the asked share of pieces', () => {
   const rng = seededRng('coins');
@@ -120,4 +121,50 @@ test('no storm is a dud', () => {
 
 test('bigger wins get bigger names', () => {
   assert.equal(new Set([500, 4000, 8000, 15000].map(winName)).size, 4);
+});
+
+test('frenzy rows never cover a block or fill a line, and leave plenty to clear', () => {
+  for (let n = 0; n < 400; n++) {
+    const rng = seededRng(`band-${n}`);
+    const b = someBoard(rng, (n % 9) / 10);
+    for (const { board, added } of [frenzyBand(b, rng), frenzyFill(b, rng)]) {
+      assert.deepEqual(fullLines(board), { rows: [], cols: [] });
+      assert.equal(filledCount(board), filledCount(b) + added.length);
+      b.forEach((line, r) => line.forEach((v, c) => { if (v !== null) assert.equal(board[r][c], v); }));
+    }
+    assert.ok(filledCount(frenzyFill(b, rng).board) >= FRENZY_LOW);
+  }
+});
+
+test('every frenzy block fits, through whole frenzies', () => {
+  for (let n = 0; n < 25; n++) {
+    const rng = seededRng(`frenzy-${n}`);
+    let board = frenzyFill(someBoard(rng, (n % 9) / 10), rng).board;
+    let tray = frenzyTray(board, [null, null, null], rng);
+    let state = newFrenzy();
+    for (let i = 0; i < 25; i++) {
+      assert.ok(tray.every(p => p && fitsAnywhere(board, p)));
+      const k = Math.floor(rng() * 3), spots = [];
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (canPlace(board, tray[k], r, c)) spots.push([r, c]);
+      const [r, c] = spots[Math.floor(rng() * spots.length)];
+      const move = frenzyMove(state, board, tray[k], r, c);
+      assert.equal(move.state.points, state.points + move.gained);
+      assert.equal(move.state.mult, Math.min(state.mult + (move.n ? 1 : 0), FRENZY_MULT_MAX));
+      state = move.state;
+      board = frenzyFill(move.board, rng).board;
+      tray[k] = null;
+      tray = frenzyTray(board, tray, rng);
+    }
+    assert.equal(frenzyBlast(state, board), filledCount(board) * BLAST_POINTS * state.mult);
+  }
+});
+
+test('a frenzy clear pays by the multiplier, then raises it', () => {
+  const b = emptyBoard();
+  for (let c = 0; c < SIZE - 1; c++) { b[0][c] = 0; b[1][c] = 0; }
+  const bar = { ...PIECES.find(p => p.id === 'bar2v'), color: 1 };
+  const move = frenzyMove({ mult: 3, points: 5, lines: 2 }, b, bar, 0, 7);
+  assert.equal(move.gained, 2 + FRENZY_POINTS * 16 * 2 * 3);
+  assert.deepEqual(move.state, { mult: 4, points: 5 + move.gained, lines: 4 });
+  assert.equal(filledCount(move.board), 0);
 });

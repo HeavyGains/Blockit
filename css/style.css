@@ -1608,3 +1608,26 @@ body.storm-last #board { animation: storm-alarm 420ms ease-in-out infinite alter
 .storm-win span { font-size: min(16vw, 74px); font-weight: 900; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 0 24px #ffb700, 0 4px 0 rgba(0, 0, 0, 0.45); }
 .storm-win.bye { opacity: 0; transition: opacity 250ms; }
 @keyframes storm-win { from { transform: scale(0) rotate(-14deg); } }
+
+/* ---------- Block Frenzy (v90) ---------- */
+.storm.frenzy { background: radial-gradient(circle at 50% 45%, #ff7a18, #c2184b 55%, #4a0d3f); }
+.frenzy .storm-rays { animation-duration: 7s; }
+body.frenzying #board { background: #2a0a24 !important; z-index: 31; box-shadow: 0 0 0 3px #ffe27a, 0 0 34px rgba(255, 220, 90, 0.8); }
+body.frenzying #tray { position: relative; z-index: 31; background: rgba(42, 10, 36, 0.72); border-radius: 14px; }
+body.frenzying #drag { z-index: 41; }
+body.frenzy-last #board { animation: storm-alarm 250ms ease-in-out infinite alternate; }
+.frenzy-hud { display: grid; grid-template-columns: 78px 1fr 78px; justify-items: center; gap: 4px 0; }
+.frenzy-hud .storm-total { font-size: 32px; }
+.frenzy-mult, .frenzy-secs { font-size: 32px; font-weight: 900; line-height: 1; color: #ffe27a; font-variant-numeric: tabular-nums; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45); justify-self: start; }
+.frenzy-mult.max { color: #7df9ff; }
+.frenzy-secs { justify-self: end; color: #fff; }
+.frenzy-last .frenzy-secs { color: #fff04d; animation: storm-ready 200ms ease-in-out infinite alternate; }
+.frenzy-clock { grid-column: 1 / -1; width: 100%; height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
+.frenzy-clock i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #fff04d, #7dff6b); transition: width 80ms linear; }
+.frenzy-last .frenzy-clock i { background: #ff4d5e; }
+.frenzy-flash { position: absolute; z-index: 5; pointer-events: none; border-radius: 6px; background: #fff; animation: frenzy-flash 260ms ease-out forwards; }
+@keyframes frenzy-flash { to { opacity: 0; transform: scale(1.5); } }
+.storm-shout.count { font-size: 96px; animation-duration: 480ms; }
+body.frenzying .storm-shout.title { font-size: min(10.5vw, 48px); }
+/* Points flash by quickly, so they don't hide the board. */
+body.frenzying .storm-shout.line { font-size: min(8vw, 34px); animation-duration: 650ms; }
