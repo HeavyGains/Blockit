@@ -31,6 +31,13 @@ test('every piece starts at its top-left and has no duplicate cells', () => {
   }
 });
 
+test('the 2x3 block comes both ways up, fully filled', () => {
+  assert.deepEqual(pieceSize(piece('rect23h')), { rows: 2, cols: 3 });
+  assert.deepEqual(pieceSize(piece('rect23v')), { rows: 3, cols: 2 });
+  assert.equal(piece('rect23h').cells.length, 6);
+  assert.equal(piece('rect23v').cells.length, 6);
+});
+
 test('a piece can go on empty cells but not off the edge', () => {
   const b = emptyBoard();
   const bar = piece('bar3h');
