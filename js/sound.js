@@ -372,6 +372,12 @@ export const sfx = {
     for (let i = 0; i < (big ? 30 : 14); i++) tone(SCALE[4 + Math.floor(Math.random() * 6)] * 2, { at: 0.4 + Math.random() * 1.6, dur: 0.2, type: 'sine', vol: 0.06 });
   },
 
+  // The clock's last seconds, higher for each one.
+  tick(left = 0) {
+    if (!ready()) return;
+    tone(1318.51 - left * 110, { dur: 0.09, type: 'square', vol: 0.09 });
+  },
+
   // A tiny bell, when a present lands.
   chime() {
     if (!ready()) return;
@@ -387,7 +393,8 @@ const CHORDS = [[220, 261.63, 329.63], [174.61, 220, 261.63], [261.63, 329.63, 3
 let song = null;
 
 export const music = {
-  start() {
+  // bpm: the tempo at level 0.
+  start(bpm = 138) {
     music.stop();
     if (!ready()) return;
     const bus = ctx.createGain();
@@ -430,7 +437,7 @@ export const music = {
         if (beat !== 0) note(chord[0] / 2, t, 0.13, 'triangle', 0.4);
         note(chord[[0, 1, 2, 1, 0, 2, 1, 2][s % 8]] * (s % 16 < 8 ? 2 : 4), t, 0.12, 'square', 0.05 + me.level * 0.03);
         if (me.level > 0.6 && beat === 0) note(chord[2] * 4, t, 0.3, 'triangle', 0.12);
-        me.next += 60 / (138 + me.level * 32) / 4;
+        me.next += 60 / (bpm + me.level * 32) / 4;
       }
     };
     me.timer = setInterval(queue, 100);

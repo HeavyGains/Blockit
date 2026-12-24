@@ -6,28 +6,29 @@ import {
   applyGravity, scoreChain, MODES,
   dayKey, dailyTray, shareText, shortDay, duelId, duelName,
   addSpecials, resolveClear, SPECIAL_CHANCE, SPECIAL_KINDS, GRAVITY_KINDS, GRAVITY_SPECIAL_CHANCE, specialPoints, colorOf, specialOf, nearestSpot,
-} from './logic.js?v=89';
+} from './logic.js?v=90';
 import {
   HEX_RADIUS, emptyHexBoard, canPlaceHex, placeHex, hexFullLines, hexLineCount, hexClearedCells,
   fitsAnywhereHex, isHexGameOver, previewHexLines, dealHexTray, scoreHexPlacement, dailyHexTray, resolveHexClear,
   applyHexGravity, scoreHexChain, hexMove, hexGravityMove, dealHexTrickTray,
-} from './hex.js?v=89';
+} from './hex.js?v=90';
 import {
   levelBoard, newProgress, addTurn, countSpecial, goalHave, goalNeed, goalDone,
   goalLabel, allGoalsDone, starsFor, questStatus, tierFor,
-} from './quest.js?v=89';
-import { MACHINES } from './machines.js?v=89';
+} from './quest.js?v=90';
+import { MACHINES } from './machines.js?v=90';
 import {
   CHAPTERS, chapterById, chapterOf, levelById, firstLevelId, nextLevel, prevLevel, setLevelStore,
   DOORS, doorChapter, doorOpen, todaysDoor,
-} from './chapters.js?v=89';
-import { addCoins, coinCells, deposit, planStorm } from './jackpot.js?v=89';
-import { drawBank, flyCoins, burstBank } from './bank.js?v=89';
-import { runStorm } from './storm.js?v=89';
-import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=89';
-import { sfx, unlock, setSoundOn } from './sound.js?v=89';
-import { startMagic } from './finale.js?v=89';
-import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=89';
+} from './chapters.js?v=90';
+import { addCoins, coinCells, deposit, planStorm, BANK_FULL, FRENZY_COINS_MAX } from './jackpot.js?v=90';
+import { drawBank, flyCoins, burstBank } from './bank.js?v=90';
+import { runStorm } from './storm.js?v=90';
+import { startFrenzy } from './frenzy.js?v=90';
+import { online, queueScore, fetchBoard, queuePlay, fetchPopular } from './online.js?v=90';
+import { sfx, unlock, setSoundOn } from './sound.js?v=90';
+import { startMagic } from './finale.js?v=90';
+import { haptic, setHapticsOn, tapHaptics } from './haptics.js?v=90';
 
 const LIFT = 84;      // px the dragged piece floats above the finger, so it stays visible
 const GAIN = 1.4;     // the piece travels 1.4x the finger's movement, so short swipes reach the far side
@@ -68,9 +69,10 @@ let qs = null;        // Quest: { id, setsLeft, progress } of the level being pl
 let turnStart = null; // Quest: gems and stones on the board before this turn
 let questEnd = null;  // Quest: { id, won, stars } once a level is over
 let bank = 0;         // Jackpot: coins in the piggy bank
+let frenzy = null;    // Jackpot: the Block Frenzy being played (frenzy.js)
 
 // ?bank=10 is a test link: Jackpot with that many coins already in the bank
-// and a line ready to clear. Nothing from it is saved or sent.
+// and a line ready to clear. &play=frenzy or &play=storm picks what bursts out. Nothing from it is saved or sent.
 const TEST_BANK = Math.min(Number.parseInt(new URLSearchParams(location.search).get('bank'), 10) || 0, 99);
 
 // ---------- Players and best scores (saved on this device) ----------
@@ -656,12 +658,22 @@ function endDrag(e, drop) {
   if (drop && spot && G.canPlace(board, piece, spot.row, spot.col)) placePiece(index, piece, spot.row, spot.col);
 }
 
+// Let go of the piece without placing it (time ran out in a Block Frenzy).
+function stopDrag() {
+  if (!drag) return;
+  drag.slot.classList.remove('lifted');
+  drag = null;
+  clearGhost();
+  dragEl.hidden = true;
+}
+
 trayEl.addEventListener('pointerup', e => endDrag(e, true));
 trayEl.addEventListener('pointercancel', e => endDrag(e, false));
 
 // ---------- Turn ----------
 
 function placePiece(index, piece, row, col) {
+  if (frenzy) { frenzy.place(index, piece, row, col); return; }
   if (quest()) turnStart = { gems: countSpecial(board, 'gem'), stones: stonesOn(board) };
   board = G.place(board, piece, row, col, piece.color);
   tray[index] = null;
@@ -1268,7 +1280,8 @@ async function resolveClears(piece, row, col, lines, from = null) {
   }
 }
 
-// Jackpot: cleared coins fly into the piggy bank, which may burst into a Coin Storm.
+// Jackpot: cleared coins fly into the piggy bank, which may burst into a feature:
+// a Coin Storm or a Block Frenzy.
 async function bankCoins(spots) {
   if (!spots.length) return;
   drawScore();
@@ -1280,6 +1293,46 @@ async function bankCoins(spots) {
   }), bank);
   bank = coins;
   if (!burst) return;
+  const want = new URLSearchParams(location.search).get('play');
+  const isFrenzy = TEST_BANK && want ? want === 'frenzy' : Math.random() < 0.5;
+  if (isFrenzy) await playFrenzy(); else await playStorm();
+}
+
+// Block Frenzy: its own tray and clock on the player's board, which it leaves empty.
+async function playFrenzy() {
+  const kept = { board, tray, score };
+  // Closing the game halfway gives the frenzy another chance: the bank is
+  // saved full, so the next coin bursts it.
+  bank = BANK_FULL;
+  saveGame();
+  const coins = Math.min(countSpecial(board, 'coin'), FRENZY_COINS_MAX);
+  await burstBank();
+  try {
+    frenzy = startFrenzy({
+      cells, boardEl, bankEl: document.getElementById('bank'), stopDrag,
+      board: () => kept.board,
+      show(b, t) { board = b; tray = t; drawBoard(); drawTray(); },
+      open(isOpen) { busy = !isOpen; },
+      onTotal(points) {
+        score = { ...kept.score, score: kept.score.score + points };
+        saveBest();
+        drawScore();
+      },
+    });
+    await frenzy.done;
+    board = emptyBoard();
+    bank = coins; // coins that were still on the board start the next bank
+  } catch (err) { // never leave the game stuck
+    console.error(err);
+    board = kept.board;
+    bank = 0;
+  }
+  frenzy = null;
+  busy = true; // until the turn that set this off is finished
+  tray = kept.tray;
+}
+
+async function playStorm() {
   // The storm is decided, scored and saved before it plays, so closing the
   // game halfway neither loses it nor gives another try.
   const plan = planStorm(board);
